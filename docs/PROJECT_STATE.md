@@ -7,7 +7,8 @@ Data inicial: 2026-09-27
 INSPEÇÃO CONCLUÍDA; IMPLEMENTAÇÃO PENDENTE DE DECISÃO DE ESCALONAMENTO.
 
 Em 2026-09-27, a missão do primeiro vertical slice confirmou que este diretório
-continha somente os 13 arquivos de documentação listados no commit inicial.
+continha os 13 arquivos de documentação listados no commit inicial, além de
+`.env.example` e `.gitignore` preexistentes (ocultos na primeira listagem).
 `AGENTS.md`, `README.md`, `ARCHITECTURE.md`, `START_HERE.md`, as duas notas em
 `docs/legacy/`, o OpenAPI recuperado e os cinco perfis em `docs/legal/` foram lidos.
 O OpenAPI é referência de contrato antigo; não há implementação nem wheel legado
