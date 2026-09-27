@@ -63,6 +63,7 @@ class CourtDecision:
     decision_type: str | None = None
     summary: str | None = None
     full_text_url: str | None = None
+    process_url: str | None = None
 
 
 class SearchStatus(StrEnum):

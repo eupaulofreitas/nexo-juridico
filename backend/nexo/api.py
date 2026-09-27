@@ -62,7 +62,7 @@ def create_app(
             "sources": list(search.adapters),
             "source_details": {
                 "STJ": "Dados Abertos oficiais; somente espelhos mensais da Quarta Turma.",
-                "TRF4": "eproc público; primeira página de acórdãos do TRF4 pesquisados na ementa.",
+                "TRF4": "eproc público; até 3 páginas e 30 acórdãos do TRF4 pesquisados na ementa.",
                 "Falcão": "Portal acessível no navegador; integração de backend não validada.",
             },
             "advisor": advisor.status(),

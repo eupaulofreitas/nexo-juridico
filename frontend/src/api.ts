@@ -11,7 +11,7 @@ export type Decision = {
   process_number: string | null; case_class: string | null; court: string | null;
   chamber: string | null; rapporteur: string | null; judgment_date: string | null;
   publication_date: string | null; decision_type: string | null; summary: string | null;
-  full_text_url: string | null; original_query: string; executed_query: string
+  full_text_url: string | null; process_url: string | null; original_query: string; executed_query: string
 }
 export type SourceStatus = { source: string; status: string; message: string | null }
 export type SearchResult = { decisions: Decision[]; sources: SourceStatus[] }

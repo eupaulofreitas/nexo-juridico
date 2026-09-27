@@ -1,7 +1,8 @@
 """Bounded public eproc jurisprudence search for TRF4 acórdãos."""
 
+import asyncio
 from datetime import UTC, datetime
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urljoin, urlparse
 
 import httpx
 from bs4 import BeautifulSoup
@@ -15,64 +16,134 @@ class TRF4Adapter:
     base = "https://eproc-jur.trf4.jus.br/eproc2trf4/"
     form_url = base + "externo_controlador.php?acao=jurisprudencia@jurisprudencia/pesquisar"
     results_url = base + "externo_controlador.php?acao=jurisprudencia@jurisprudencia/listar_resultados"
+    pages_url = base + "externo_controlador.php?acao=jurisprudencia@jurisprudencia/ajax_paginar_resultado"
+    detail_action = "jurisprudencia@jurisprudencia/download_inteiro_teor"
     max_response_bytes = 1_000_000
-    max_results = 10
+
+    def __init__(self, max_pages: int = 3, max_results: int = 30, overall_timeout: float = 45.0):
+        if not 1 <= max_pages <= 3 or not 1 <= max_results <= 30 or overall_timeout <= 0:
+            raise ValueError("TRF4 limits must be within 1–3 pages, 1–30 results and positive timeout")
+        self.max_pages = max_pages
+        self.max_results = max_results
+        self.overall_timeout = overall_timeout
 
     async def search(self, query: CourtSearchQuery) -> SearchResult:
         term = query.text.strip()
         if len(term) < 2 or len(term) > 300:
             return self._status(query, SearchStatus.INVALID_QUERY)
+        decisions: list[CourtDecision] = []
+        seen: set[str] = set()
         try:
-            async with httpx.AsyncClient(timeout=20.0, follow_redirects=False) as client:
-                form = await client.get(self.form_url)
-                failure = self._failure(form)
-                if failure:
-                    return self._status(query, failure)
-                if len(form.content) > self.max_response_bytes:
-                    return self._status(query, SearchStatus.UPSTREAM_UNAVAILABLE)
-                if not self._is_form(form.content):
-                    return self._status(query, SearchStatus.UPSTREAM_CHANGED)
-                response = await client.post(
-                    self.results_url,
-                    data={
-                        "txtPesquisa": term,
-                        "selOrigem[]": "1",  # TRF4, not TRU4 or first-instance courts
-                        "selTipoDocumento[]": "1",  # acórdão
-                        "rdoCampo": "E",  # ementa
-                        "chkAgruparResultados": "on",
-                    },
-                )
-                failure = self._failure(response)
-                if failure:
-                    return self._status(query, failure)
-                if len(response.content) > self.max_response_bytes:
-                    return self._status(query, SearchStatus.UPSTREAM_UNAVAILABLE)
-        except httpx.RequestError:
+            async with asyncio.timeout(self.overall_timeout):
+                async with httpx.AsyncClient(timeout=20.0, follow_redirects=False) as client:
+                    form = await client.get(self.form_url)
+                    failure = self._response_failure(form)
+                    if failure:
+                        return self._status(query, failure)
+                    if not self._is_form(form.content):
+                        return self._status(query, SearchStatus.UPSTREAM_CHANGED)
+                    response = await client.post(
+                        self.results_url,
+                        data={
+                            "txtPesquisa": term,
+                            "selOrigem[]": "1",  # TRF4, not TRU4 or first-instance courts
+                            "selTipoDocumento[]": "1",  # acórdão
+                            "rdoCampo": "E",  # ementa
+                            "chkAgruparResultados": "on",
+                        },
+                    )
+                    page = 1
+                    while True:
+                        failure = self._response_failure(response)
+                        if failure:
+                            return self._status(query, failure)
+                        soup = BeautifulSoup(response.content.decode("iso-8859-1"), "html.parser")
+                        container = soup.select_one("#bodyResultados")
+                        if container is None:
+                            return self._status(query, SearchStatus.UPSTREAM_CHANGED)
+                        cards = container.select(".resultadoItem")
+                        if not cards:
+                            if page == 1 and "0 documentos encontrados" in soup.get_text(" ", strip=True):
+                                return self._status(query, SearchStatus.SUCCESS_EMPTY)
+                            return self._status(query, SearchStatus.UPSTREAM_CHANGED)
+                        new_count = 0
+                        for card in cards:
+                            decision = self._parse_card(card, query, utc_now(), page)
+                            if decision is None:
+                                return self._status(query, SearchStatus.UPSTREAM_CHANGED)
+                            key = decision.official_identifier or "|".join((
+                                decision.process_number or "", decision.chamber or "",
+                                decision.judgment_date or "", decision.summary or "",
+                            ))
+                            if key not in seen:
+                                seen.add(key)
+                                decisions.append(decision)
+                                new_count += 1
+                                if len(decisions) >= self.max_results:
+                                    break
+                        if not new_count or len(decisions) >= self.max_results or page >= self.max_pages:
+                            break
+                        current = soup.select_one('[name="hdnPaginaAtual"]')
+                        total = soup.select_one('[name="hdnTotalPaginas"]')
+                        if not current or not total:
+                            return self._status(query, SearchStatus.UPSTREAM_CHANGED)
+                        if not current.get("value", "").isdigit() or not total.get("value", "").isdigit():
+                            return self._status(query, SearchStatus.UPSTREAM_CHANGED)
+                        if int(current["value"]) != page or int(total["value"]) < page:
+                            return self._status(query, SearchStatus.UPSTREAM_CHANGED)
+                        if page >= int(total["value"]):
+                            break
+                        if page == 1:
+                            payload = self._pagination_payload(soup)
+                            if payload is None:
+                                return self._status(query, SearchStatus.UPSTREAM_CHANGED)
+                        payload["hdnPaginaAtual"] = str(page + 1)
+                        total_results = soup.select_one('[name="hdnTotalResultado"]')
+                        if total_results:
+                            payload["hdnTotalResultado"] = total_results.get("value", "")
+                        payload["hdnTotalPaginas"] = total["value"]
+                        response = await client.post(self.pages_url, data=payload)
+                        page += 1
+        except (httpx.RequestError, TimeoutError):
             return self._status(query, SearchStatus.UPSTREAM_UNAVAILABLE)
 
-        soup = BeautifulSoup(response.content.decode("iso-8859-1"), "html.parser")
-        if not soup.select_one("#bodyResultados"):
-            return self._status(query, SearchStatus.UPSTREAM_CHANGED)
-        cards = soup.select("#bodyResultados .resultadoItem")
-        if not cards:
-            # The official result count distinguishes a valid empty search from a changed page.
-            if "0 documentos encontrados" not in soup.get_text(" ", strip=True):
-                return self._status(query, SearchStatus.UPSTREAM_CHANGED)
-            return self._status(query, SearchStatus.SUCCESS_EMPTY)
-
-        retrieved_at = utc_now()
-        decisions = []
-        for card in cards[: self.max_results]:
-            decision = self._parse_card(card, query, retrieved_at)
-            if decision is None:
-                return self._status(query, SearchStatus.UPSTREAM_CHANGED)
-            decisions.append(decision)
         return SearchResult(
             query,
             tuple(decisions),
-            (SearchSourceStatus(self.source, SearchStatus.SUCCESS_WITH_RESULTS,
-                                "Cobertura: primeira página de acórdãos do TRF4, pesquisa na ementa."),),
+            (SearchSourceStatus(
+                self.source, SearchStatus.SUCCESS_WITH_RESULTS,
+                f"Cobertura: até {self.max_pages} páginas e {self.max_results} acórdãos do TRF4; "
+                f"{len(decisions)} resultados recuperados na ementa.",
+            ),),
         )
+
+    @staticmethod
+    def _pagination_payload(soup: BeautifulSoup) -> dict[str, str] | None:
+        form = soup.select_one("form#frmJurisprudenciaResultado")
+        url = soup.select_one('[name="hdnUrlPaginar"]')
+        if not form or not url or url.get("value") != (
+            "externo_controlador.php?acao=jurisprudencia@jurisprudencia/ajax_paginar_resultado"
+        ):
+            return None
+        payload: dict[str, str] = {}
+        for field in form.select("input[name], select[name], textarea[name]"):
+            name = field.get("name")
+            if not name or field.has_attr("disabled"):
+                continue
+            if field.get("type") in ("checkbox", "radio") and not field.has_attr("checked"):
+                continue
+            if field.name == "select":
+                option = field.select_one("option[selected]")
+                if option:
+                    payload[name] = option.get("value", "")
+            elif field.name == "textarea":
+                payload[name] = field.get_text()
+            else:
+                payload[name] = field.get("value", "")
+        if (payload.get("selOrigem[]") != "1" or payload.get("selTipoDocumento[]") != "1"
+                or payload.get("rdoCampo") != "E" or payload.get("selTamanhoPagina") != "10"):
+            return None
+        return payload
 
     @staticmethod
     def _is_form(body: bytes) -> bool:
@@ -80,13 +151,13 @@ class TRF4Adapter:
         form = soup.select_one("form#frmJurisprudenciaPesquisa")
         return bool(form and form.select_one('[name="txtPesquisa"]'))
 
-    @staticmethod
-    def _failure(response: httpx.Response) -> SearchStatus | None:
+    @classmethod
+    def _response_failure(cls, response: httpx.Response) -> SearchStatus | None:
         if response.status_code == 429:
             return SearchStatus.RATE_LIMITED
         if response.headers.get("cf-mitigated") == "challenge":
             return SearchStatus.ANTI_AUTOMATION_CHALLENGE
-        if response.status_code >= 500:
+        if response.status_code >= 500 or len(response.content) > cls.max_response_bytes:
             return SearchStatus.UPSTREAM_UNAVAILABLE
         if response.status_code != 200:
             return SearchStatus.UPSTREAM_CHANGED
@@ -102,37 +173,70 @@ class TRF4Adapter:
             return None
 
     @classmethod
-    def _parse_card(cls, card, query: CourtSearchQuery, retrieved_at: str) -> CourtDecision | None:
-        link = card.select_one("a.numero-processo[href]")
+    def _detail_url(cls, card) -> tuple[str | None, str | None]:
+        card_id = card.get("id", "").removeprefix("resultado")
+        identifier = card_id if card_id.isdigit() else None
+        node = card.select_one("a.inteiroTeor[data-link]")
+        if not node:
+            return None, identifier
+        url = urljoin(cls.base, node["data-link"])
+        parsed = urlparse(url)
+        params = parse_qs(parsed.query)
+        link_id = params.get("id_jurisprudencia", [None])[0]
+        if (parsed.scheme != "https" or parsed.netloc != "eproc-jur.trf4.jus.br"
+                or parsed.path != "/eproc2trf4/externo_controlador.php"
+                or params.get("acao") != [cls.detail_action]
+                or not identifier or link_id != identifier):
+            return None, identifier
+        return url, identifier
+
+    @staticmethod
+    def _process_url(card) -> tuple[str | None, str | None]:
+        link = card.select_one("a.numero-processo")
         if not link:
-            return None
-        href = link.get("href", "")
-        parsed = urlparse(href)
-        if (parsed.scheme not in ("http", "https") or parsed.hostname != "www.trf4.jus.br"
-                or parsed.path != "/trf4/processos/acompanhamento/resultado_pesquisa.php"):
-            return None
+            return None, None
         label = link.get_text(" ", strip=True)
         process = label.split("/")[0].strip()
+        href = link.get("href", "")
+        parsed = urlparse(href)
         if not process or "/TRF4" not in label:
+            return None, None
+        if (parsed.scheme not in ("http", "https") or parsed.netloc != "www.trf4.jus.br"
+                or parsed.path != "/trf4/processos/acompanhamento/resultado_pesquisa.php"):
+            return None, None
+        return href, process
+
+    @classmethod
+    def _parse_card(
+        cls, card, query: CourtSearchQuery, retrieved_at: str, page: int = 1
+    ) -> CourtDecision | None:
+        process_url, process = cls._process_url(card)
+        if not process:
             return None
         values = {}
         for field in card.select(".resLabel"):
             sibling = field.find_next_sibling(class_="resValue")
             if sibling:
-                values[field.get_text(" ", strip=True)] = sibling.get_text(" ", strip=True)
+                label = " ".join(field.get_text(" ", strip=True).upper().split())
+                values[label] = sibling.get_text(" ", strip=True)
         summary = values.get("EMENTA")
         if not summary:
             return None
-        process_area = link.find_parent(class_="row")
+        link = card.select_one("a.numero-processo")
+        process_area = link.find_parent(class_="row") if link else None
         class_node = process_area.select_one("span") if process_area else None
         case_class = class_node.get_text(" ", strip=True) if class_node else None
+        detail_url, identifier = cls._detail_url(card)
         return CourtDecision(
             source=cls.source,
             official=True,
-            official_url=href,
+            official_identifier=identifier,
+            official_url=detail_url,
+            full_text_url=detail_url,
+            process_url=process_url,
             retrieved_at=retrieved_at,
             original_query=query.text,
-            executed_query=f"ementa: {query.text.strip()}; origem: TRF4; tipo: acórdão; página: 1",
+            executed_query=f"ementa: {query.text.strip()}; origem: TRF4; tipo: acórdão; página: {page}",
             process_number=process,
             case_class=case_class,
             court="TRF4",
