@@ -11,7 +11,7 @@ FastAPI (backend/nexo/api.py)       futuro MCP (backend/nexo/mcp.py)
 Application Services (backend/nexo/application.py)
     ├─ CaseService → CaseRepository → SQLiteStore
     ├─ AdvisorService → AIProvider → OpenAIProvider
-    └─ SearchOrchestrator → CourtAdapter → STJAdapter
+    └─ SearchOrchestrator → CourtAdapter → STJAdapter / TRF4Adapter
                     ↑
 Domain (backend/nexo/domain.py)
 ```
@@ -30,7 +30,7 @@ Domain (backend/nexo/domain.py)
 
 ## Persistência e pesquisa
 
-SQLite guarda somente casos e mensagens. Não há tabela de decisões, cache persistente, embeddings nem corpus. Busca é limitada a duas fontes simultâneas por instância e consulta de 2 a 300 caracteres. O STJ usa dois GETs oficiais com timeout de 30 segundos e limite de 8 MB para o JSON mensal mais recente da Quarta Turma. Uma falha individual produz status sem derrubar outras fontes. Respostas externas são texto não confiável; o adapter valida origem e formato, não executa código retornado nem contorna verificação.
+SQLite guarda somente casos e mensagens. Não há tabela de decisões, cache persistente, embeddings nem corpus. Busca é limitada a duas fontes simultâneas por instância e consulta de 2 a 300 caracteres. O STJ usa dois GETs oficiais com timeout de 30 segundos e limite de 8 MB para o JSON mensal mais recente da Quarta Turma. O TRF4 usa sessão pública do eproc e um POST de pesquisa de ementas, apenas na primeira página de acórdãos, com timeout de 20 segundos e limite de 10 resultados. Uma falha individual produz status sem derrubar outras fontes. Respostas externas são texto não confiável; os adapters validam origem e formato, não executam código retornado nem contornam verificação.
 
 ## Segurança e execução
 

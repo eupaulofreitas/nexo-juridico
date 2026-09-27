@@ -31,4 +31,12 @@ npm --prefix frontend run build
 
 Smoke por HTTP: `GET /health`, `GET /v1/capabilities`, `POST /v1/cases`, `GET /v1/cases/{id}` e `POST /v1/search`. Para testar a fonte STJ, envie `{"query":"responsabilidade civil dano moral","sources":["STJ"]}`. O resultado cobre apenas o JSON mensal mais recente dos espelhos da Quarta Turma; a fonte pode retornar estados explícitos de falha sem derrubar a aplicação. A UI explica a falta de `OPENAI_API_KEY` no Assessor Cível.
 
+Para o TRF4, envie `{"query":"responsabilidade civil dano moral","sources":["TRF4"]}`. A busca cobre somente a primeira página de acórdãos do TRF4 na pesquisa pública de ementas. Use `"sources":["STJ","TRF4"]` para uma consulta federada; a falha de uma fonte não elimina a resposta da outra. Teste real opcional no PowerShell:
+
+```powershell
+$env:NEXO_TRF4_LIVE_TEST='1'
+.\.venv\Scripts\python.exe -m pytest tests/test_trf4.py::test_trf4_live_official_jurisprudence -q
+Remove-Item Env:NEXO_TRF4_LIVE_TEST
+```
+
 Portas locais: 8765 para backend, 5173 para frontend. Não mude `--host` para endereço público sem autorização e desenho de autenticação.

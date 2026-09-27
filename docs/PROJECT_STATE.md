@@ -6,6 +6,18 @@ Data inicial: 2026-09-27
 
 PRIMEIRO VERTICAL SLICE LOCAL IMPLEMENTADO; STJ FUNCIONAL COM COBERTURA PARCIAL VIA DADOS ABERTOS.
 
+## Adapter federal de 2026-09-27
+
+Na branch `feat/federal-court-adapter`, o TRF4 foi a primeira fonte federal
+investigada. O formulário público do eproc respondeu e um POST de consulta de
+ementa retornou acórdãos reais. `TRF4Adapter` foi integrado ao
+`SearchOrchestrator`, à API e à Pesquisa Jurídica, permitindo STJ, TRF4 ou
+ambos. A cobertura é limitada à primeira página de acórdãos do TRF4. O link
+oficial é para a consulta processual, sem URL de inteiro teor validada. Não
+há corpus persistente nem contorno de proteção. Contrato, resultado conferido,
+limitações e teste real opcional estão em `docs/ADAPTERS.md`. Os demais TRFs
+não foram investigados após a validação do TRF4.
+
 ## Investigação Falcão de 2026-09-27
 
 Na branch `feat/falcao-adapter`, a pesquisa pública pelo navegador no Falcão
