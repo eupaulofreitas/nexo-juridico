@@ -1,10 +1,10 @@
 # Fontes jurisprudenciais — verificação em 2026-09-27
 
-Os resultados abaixo descrevem requisições pequenas feitas a portais oficiais. Nenhum mecanismo de proteção foi contornado. Não houve captura de decisões nem gravação de jurisprudência.
+Os resultados abaixo descrevem verificações pontuais em portais oficiais. Nenhum mecanismo de proteção foi contornado. A pesquisa funcional lê decisões sob demanda, sem gravar jurisprudência.
 
 | Fonte | Evidência observada | Estado nesta versão |
 | --- | --- | --- |
-| STJ | O [portal oficial](https://www.stj.jus.br/sites/portalp/paginas/Sob-medida/Advogado/Jurisprudencia/Pesquisa-de-Jurisprudencia.aspx) aponta para o SCON. A consulta GET em `https://scon.stj.jus.br/SCON/pesquisar.jsp` respondeu HTTP 403 com `Cf-Mitigated: challenge`. | `STJAdapter` retorna `ANTI_AUTOMATION_CHALLENGE`; não interpreta página de desafio como resultado vazio. |
+| STJ | O SCON respondeu HTTP 403 com `Cf-Mitigated: challenge`. O [Portal de Dados Abertos do STJ](https://dadosabertos.web.stj.jus.br/) oferece acesso automatizado pela API CKAN e publica [espelhos de acórdãos da Quarta Turma](https://dadosabertos.web.stj.jus.br/dataset/espelhos-de-acordaos-quarta-turma). | `STJAdapter` consulta apenas o arquivo JSON mensal mais recente desse conjunto, em memória. A cobertura é parcial e explícita. |
 | Falcão / Justiça do Trabalho | O [TRT9](https://www.trt9.jus.br/portal/pagina.xhtml?pagina=FALCAO&secao=168) descreve o sistema. A página `https://jurisprudencia.jt.jus.br/` respondeu HTTP 403 via CloudFront na tentativa local. | Sem adapter: contrato público de pesquisa não foi validado. |
 | TJSP | A [consulta oficial e-SAJ](https://esaj.tjsp.jus.br/cjsg/consultaCompleta.do) respondeu HTTP 200, mas o formulário inclui reCAPTCHA e token de controle. | Sem adapter; não enviar formulário sem verificação exigida pelo portal. |
 | TRF1 / CJF | O [TRF1](https://www.trf1.jus.br/trf1/carta-servicos/jurisprudencia) aponta para o portal CJF. A página respondeu HTTP 200 e carrega reCAPTCHA. | Sem adapter nesta etapa. |
@@ -13,7 +13,7 @@ O STJ também respondeu com redirecionamento ao início do SCON quando se usou u
 
 Status do contrato: `SUCCESS_WITH_RESULTS`, `SUCCESS_EMPTY`, `UPSTREAM_UNAVAILABLE`, `UPSTREAM_CHANGED`, `RATE_LIMITED`, `ANTI_AUTOMATION_CHALLENGE`, `INVALID_QUERY`. `SUCCESS_EMPTY` só deve ser emitido depois de uma resposta válida de busca; não significa inexistência de precedentes.
 
-Próxima investigação: buscar fonte oficial com API pública documentada ou contrato estável que forneça decisões com proveniência verificável. TJMT não foi usado como validação nesta missão.
+Próxima ampliação possível: avaliar outros conjuntos oficiais e uma consulta mais seletiva, sem transformar arquivos mensais em corpus persistente. TJMT não foi usado como validação nesta missão.
 
 ## Investigação direta do SCON — nova missão
 
@@ -25,7 +25,42 @@ diretamente em `https://scon.stj.jus.br`: `/SCON/`,
 endpoint estruturado ou conteúdo de decisão à requisição HTTP desta máquina.
 Os sete testes relevantes de domínio, orquestração e STJ permaneceram passando.
 
-A investigação de protocolo e comportamento do WAF requer a etapa de
-escalonamento de Médio para Alto antes de avançar. Não houve tentativa de
-resolver ou contornar o desafio. O Falcão continua como segunda fonte a
-avaliar após encerrar legitimamente a investigação do SCON.
+A investigação de protocolo e comportamento do WAF motivou o escalonamento
+autorizado de Médio para Alto. Não houve tentativa de resolver ou contornar o
+desafio. O SCON permanece temporariamente indisponível para integração
+automatizada nesta rede; o caminho funcional do STJ é o portal de dados abertos.
+
+## Integração oficial funcional: dados abertos do STJ
+
+O próprio [portal oficial](https://dadosabertos.web.stj.jus.br/) declara acesso
+automatizado pela API CKAN. O [conjunto da Quarta Turma](https://dadosabertos.web.stj.jus.br/dataset/espelhos-de-acordaos-quarta-turma)
+descreve publicações mensais em JSON, sob licença Creative Commons Atribuição.
+O adapter usa dois GETs públicos sem autenticação, sem cookies fornecidos pelo
+cliente e sem sessão prévia:
+
+1. `https://dadosabertos.web.stj.jus.br/api/3/action/package_show?id=espelhos-de-acordaos-quarta-turma` para obter metadados e escolher o JSON mensal mais recente;
+2. a URL HTTPS oficial desse recurso, fornecida pelo catálogo, para ler os registros em memória.
+
+O arquivo `20260831.json` tinha 4.493.197 bytes e 1.303 registros no teste de
+2026-09-27. O adapter impõe limite de 8 MB por recurso, não segue redirects,
+aceita somente URL do host oficial e mostra até 20 resultados por consulta. A
+busca combina todos os termos normalizados **somente na ementa desse arquivo**.
+Não há paginação nem consulta textual do acervo completo por essa API: um
+`SUCCESS_EMPTY` significa ausência no arquivo pesquisado, não no STJ inteiro.
+O arquivo não é gravado no banco nem mantido como corpus local. Requisições
+repetidas baixam novamente o arquivo; mudanças de tamanho ou formato podem
+deixar a fonte temporariamente indisponível.
+
+Exemplo real: `responsabilidade civil dano moral` retornou 12 registros pela
+API local. O primeiro, ID oficial `1457069`, processo `2991819`, classe
+`AGRAVO INTERNO NO AGRAVO EM RECURSO ESPECIAL`, relator `JOÃO OTÁVIO DE NORONHA`,
+Quarta Turma, julgamento `2026-08-12`, publicação `2026-08-17`, teve processo,
+relator, data e início da ementa conferidos diretamente no
+[JSON oficial de origem](https://dadosabertos.web.stj.jus.br/dataset/bab65848-f287-4146-8273-e58faee39ad2/resource/a88156c3-ff2d-4775-9d46-12585465f4e3/download/20260831.json).
+O link do resultado abre o **arquivo mensal**, identificado junto com o ID do
+registro; não se apresenta como página individual nem como URL da íntegra.
+Campos ausentes continuam `null`.
+
+O teste real é separado da suíte normal: defina `NEXO_STJ_LIVE_TEST=1` e execute
+`pytest tests/test_stj.py::test_stj_live_official_open_data -q`. O Falcão não foi
+reinvestigado nesta continuação porque a fonte oficial STJ já ficou funcional.

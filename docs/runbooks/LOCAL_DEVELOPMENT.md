@@ -29,6 +29,6 @@ npm --prefix frontend run typecheck
 npm --prefix frontend run build
 ```
 
-Smoke por HTTP: `GET /health`, `GET /v1/capabilities`, `POST /v1/cases`, `GET /v1/cases/{id}` e `POST /v1/search`. A busca pode retornar `ANTI_AUTOMATION_CHALLENGE` ou outro estado explícito da fonte, sem derrubar a aplicação. A UI explica a falta de `OPENAI_API_KEY` no Assessor Cível.
+Smoke por HTTP: `GET /health`, `GET /v1/capabilities`, `POST /v1/cases`, `GET /v1/cases/{id}` e `POST /v1/search`. Para testar a fonte STJ, envie `{"query":"responsabilidade civil dano moral","sources":["STJ"]}`. O resultado cobre apenas o JSON mensal mais recente dos espelhos da Quarta Turma; a fonte pode retornar estados explícitos de falha sem derrubar a aplicação. A UI explica a falta de `OPENAI_API_KEY` no Assessor Cível.
 
 Portas locais: 8765 para backend, 5173 para frontend. Não mude `--host` para endereço público sem autorização e desenho de autenticação.

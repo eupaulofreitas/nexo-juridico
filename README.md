@@ -8,7 +8,7 @@ Primeiro vertical slice local da aplicação pessoal de inteligência jurídica.
 - Casos e histórico de conversa em SQLite local.
 - Assessor Cível preparado para a OpenAI Responses API; sem `OPENAI_API_KEY`, mostra `CONFIGURATION_REQUIRED` e o restante continua disponível.
 - Pesquisa sob demanda por `SearchOrchestrator`, com isolamento de falhas e status por fonte.
-- Adapter STJ que consulta a fonte oficial e comunica desafios anti-automação sem tentar resolvê-los. No teste de 2026-09-27, a fonte respondeu com desafio; nenhum acórdão foi extraído.
+- Adapter STJ funcional sobre dados abertos oficiais: pesquisa sob demanda no JSON mensal mais recente da Quarta Turma, com cobertura parcial indicada na resposta. O SCON continua protegido por desafio anti-automação.
 - REST API e fachada para futuro transporte MCP compartilham os mesmos serviços de aplicação.
 
 Não há corpus persistente de jurisprudência, embeddings ou banco vetorial. DataJud não é fonte jurisprudencial e não está implementado nesta etapa.

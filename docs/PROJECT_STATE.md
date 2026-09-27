@@ -4,7 +4,7 @@ Data inicial: 2026-09-27
 
 ## Estado
 
-PRIMEIRO VERTICAL SLICE LOCAL IMPLEMENTADO; FONTE STJ EXIGE VERIFICAÇÃO NO PORTAL.
+PRIMEIRO VERTICAL SLICE LOCAL IMPLEMENTADO; STJ FUNCIONAL COM COBERTURA PARCIAL VIA DADOS ABERTOS.
 
 Em 2026-09-27, a missão do primeiro vertical slice confirmou que este diretório
 continha os 13 arquivos de documentação listados no commit inicial, além de
@@ -26,6 +26,14 @@ O STJ respondeu HTTP 403 com `Cf-Mitigated: challenge` em consulta real.
 Falcão respondeu HTTP 403 (CloudFront). Os formulários oficiais de TJSP e
 TRF1/CJF incluem reCAPTCHA. Nenhum desafio foi contornado e nenhum adapter
 retornou decisões verificadas nesta missão. Detalhes em `docs/ADAPTERS.md`.
+
+Na missão seguinte, o portal oficial de dados abertos do STJ confirmou acesso
+automatizado pela API CKAN. O `STJAdapter` passou a consultar, em memória, o
+arquivo JSON mensal mais recente dos espelhos da Quarta Turma. Uma consulta real
+por `responsabilidade civil dano moral` retornou 12 resultados via API local.
+O ID `1457069` e os campos principais do primeiro foram conferidos no arquivo
+oficial. A UI mostra o identificador e abre o arquivo de origem. A cobertura é
+parcial e o SCON permanece protegido por desafio. Nenhum corpus foi persistido.
 
 Validação de 2026-09-27: Ruff passou; 10 testes pytest passaram (um aviso de
 depreciação em dependência); typecheck e build frontend passaram. Backend e
@@ -76,7 +84,7 @@ Esses documentos são referência funcional, não prova de que o código-fonte a
 
 ## Pendências
 
-- Validar uma fonte capaz de retornar decisões oficiais sem desafiar mecanismos de proteção.
+- Ampliar a cobertura de decisões oficiais além do arquivo mensal da Quarta Turma, preservando consulta sob demanda e proveniência.
 - Testar OpenAI em ambiente com chave autorizada; nenhum custo externo foi gerado nesta missão.
 - Conectar pesquisa ao assessor como ferramenta, com proveniência e controle de contexto.
 - Implementar transporte MCP local somente quando houver necessidade concreta; a fachada já reutiliza os serviços.
