@@ -9,7 +9,7 @@ Primeiro vertical slice local da aplicação pessoal de inteligência jurídica.
 - Assessor Cível preparado para a OpenAI Responses API; sem `OPENAI_API_KEY`, mostra `CONFIGURATION_REQUIRED` e o restante continua disponível.
 - Pesquisa sob demanda por `SearchOrchestrator`, com isolamento de falhas e status por fonte.
 - Adapter STJ funcional sobre dados abertos oficiais: pesquisa sob demanda no JSON mensal mais recente da Quarta Turma, com cobertura parcial indicada na resposta. O SCON continua protegido por desafio anti-automação.
-- Adapter TRF4 funcional sobre a pesquisa pública de jurisprudência do eproc: primeira página de acórdãos do TRF4 pesquisados na ementa, sem corpus local.
+- Adapter TRF4 funcional sobre a pesquisa pública de jurisprudência do eproc: até 3 páginas e 30 acórdãos do TRF4 pesquisados na ementa, com link oficial de inteiro teor quando fornecido pelo portal, sem corpus local.
 - REST API e fachada para futuro transporte MCP compartilham os mesmos serviços de aplicação.
 
 Não há corpus persistente de jurisprudência, embeddings ou banco vetorial. DataJud não é fonte jurisprudencial e não está implementado nesta etapa.

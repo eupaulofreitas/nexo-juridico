@@ -24,13 +24,13 @@ Domain (backend/nexo/domain.py)
 - `Conversation` e `ConversationMessage`: histórico operacional vinculado a caso e assessor.
 - `LegalAdvisor`: id, área e caminhos dos arquivos de instruções.
 - `CourtSearchQuery`: texto e fontes solicitadas.
-- `CourtDecision`: campos opcionais para identificador oficial, processo, classe, tribunal, órgão, relator, datas, tipo, resumo e URLs, além de fonte, caráter oficial, momento e consulta.
+- `CourtDecision`: campos opcionais para identificador oficial, processo, classe, tribunal, órgão, relator, datas, tipo, resumo, URL da decisão, URL de inteiro teor e URL processual, além de fonte, caráter oficial, momento e consulta.
 - `SearchResult`: decisões transitórias e status individuais por fonte.
 - `CourtAdapter` e `AIProvider`: interfaces da aplicação; domínio sem FastAPI, SDK OpenAI ou tribunal específico.
 
 ## Persistência e pesquisa
 
-SQLite guarda somente casos e mensagens. Não há tabela de decisões, cache persistente, embeddings nem corpus. Busca é limitada a duas fontes simultâneas por instância e consulta de 2 a 300 caracteres. O STJ usa dois GETs oficiais com timeout de 30 segundos e limite de 8 MB para o JSON mensal mais recente da Quarta Turma. O TRF4 usa sessão pública do eproc e um POST de pesquisa de ementas, apenas na primeira página de acórdãos, com timeout de 20 segundos e limite de 10 resultados. Uma falha individual produz status sem derrubar outras fontes. Respostas externas são texto não confiável; os adapters validam origem e formato, não executam código retornado nem contornam verificação.
+SQLite guarda somente casos e mensagens. Não há tabela de decisões, cache persistente, embeddings nem corpus. Busca é limitada a duas fontes simultâneas por instância e consulta de 2 a 300 caracteres. O STJ usa dois GETs oficiais com timeout de 30 segundos e limite de 8 MB para o JSON mensal mais recente da Quarta Turma. O TRF4 usa sessão pública do eproc, um POST de pesquisa de ementas e até dois POSTs de paginação, com timeout de 20 segundos por request, 45 segundos globais, até 3 páginas e 30 resultados. Uma falha individual produz status sem derrubar outras fontes. Respostas externas são texto não confiável; os adapters validam origem e formato, não executam código retornado nem contornam verificação.
 
 ## Segurança e execução
 

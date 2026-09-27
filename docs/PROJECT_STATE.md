@@ -14,7 +14,11 @@ ementa retornou acórdãos reais. `TRF4Adapter` foi integrado ao
 `SearchOrchestrator`, à API e à Pesquisa Jurídica, permitindo STJ, TRF4 ou
 ambos. A cobertura é limitada à primeira página de acórdãos do TRF4. O link
 oficial é para a consulta processual, sem URL de inteiro teor validada. Não
-há corpus persistente nem contorno de proteção. Contrato, resultado conferido,
+há corpus persistente nem contorno de proteção. O endurecimento posterior
+identificou no próprio resultado um link oficial de inteiro teor com ID de
+jurisprudência, validado no processo de exemplo, e separou a URL processual.
+A paginação observada no JavaScript oficial permite até 3 páginas e 30
+resultados, com deduplicação e timeout global. Contrato, resultado conferido,
 limitações e teste real opcional estão em `docs/ADAPTERS.md`. Os demais TRFs
 não foram investigados após a validação do TRF4.
 
