@@ -51,6 +51,7 @@ class CourtDecision:
     retrieved_at: str
     original_query: str
     executed_query: str
+    official_identifier: str | None = None
     official_url: str | None = None
     process_number: str | None = None
     case_class: str | None = None

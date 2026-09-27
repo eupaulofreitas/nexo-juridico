@@ -39,6 +39,7 @@ def test_decision_contract_keeps_missing_fields_null():
     assert data["process_number"] is None
     assert data["rapporteur"] is None
     assert data["official_url"] is None
+    assert data["official_identifier"] is None
 
 
 def test_search_orchestrator_isolates_partial_failure():

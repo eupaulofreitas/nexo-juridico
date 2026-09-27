@@ -133,7 +133,7 @@ export default function App() {
         <div className="metrics">
           <div className="metric"><span>CASOS ATIVOS</span><strong>{cases.length.toString().padStart(2, '0')}</strong><small>Casos no workspace</small></div>
           <div className="metric"><span>STATUS DO SISTEMA</span><strong className="metric-word">{backend === 'online' ? 'Ativo' : 'Offline'}</strong><small>Servidor local</small></div>
-          <div className="metric"><span>FONTE DISPONÍVEL</span><strong className="metric-word">{capabilities?.sources.join(', ') || '—'}</strong><small>Consulta sujeita ao portal oficial</small></div>
+          <div className="metric"><span>FONTE DISPONÍVEL</span><strong className="metric-word">{capabilities?.sources.join(', ') || '—'}</strong><small>Cobertura parcial em dados abertos</small></div>
         </div>
         <div className="section-heading"><h2>Acesso rápido</h2><span>01 / 02</span></div>
         <div className="quick-grid">
@@ -197,8 +197,8 @@ export default function App() {
           {results.sources.map(item => <div className="source-state panel" key={item.source}><span className="detail-label">{item.source} · FONTE OFICIAL</span><strong>{statusLabel(item.status)}</strong><p>{item.message || 'Consulta concluída.'}</p>
             {item.status !== 'SUCCESS_WITH_RESULTS' && <a href={item.source === 'STJ' ? 'https://scon.stj.jus.br/SCON/' : '#'} target="_blank" rel="noreferrer">Abrir portal oficial ↗</a>}</div>)}
           {results.decisions.map((item, index) => <article className="decision panel" key={`${item.source}-${index}`}><span className="detail-label">DADOS DA FONTE OFICIAL · {item.source}</span>
-            <h3>{item.process_number || item.decision_type || 'Decisão'}</h3><div className="decision-meta"><span>Tribunal: {item.court || 'Não informado'}</span><span>Relator: {item.rapporteur || 'Não informado'}</span><span>Órgão: {item.chamber || 'Não informado'}</span><span>Data: {item.judgment_date || item.publication_date || 'Não informada'}</span><span>Recuperado: {date(item.retrieved_at)}</span></div>
-            <p>{item.summary || 'Ementa não disponível.'}</p>{item.official_url && <a href={item.official_url} target="_blank" rel="noreferrer">Ver decisão na fonte oficial ↗</a>}</article>)}
+            <h3>{item.process_number || item.decision_type || 'Decisão'}</h3><div className="decision-meta"><span>Tribunal: {item.court || 'Não informado'}</span><span>ID na fonte: {item.official_identifier || 'Não informado'}</span><span>Relator: {item.rapporteur || 'Não informado'}</span><span>Órgão: {item.chamber || 'Não informado'}</span><span>Data: {item.judgment_date || item.publication_date || 'Não informada'}</span><span>Recuperado: {date(item.retrieved_at)}</span></div>
+            <p>{item.summary || 'Ementa não disponível.'}</p>{item.official_url && <a href={item.official_url} target="_blank" rel="noreferrer">Abrir arquivo oficial de origem ↗</a>}</article>)}
           <div className="analysis-note">ANÁLISE POR IA · Não realizada nesta pesquisa.</div></div>}
       </section>}
       <footer>© NEXO JURÍDICO <span>USO LOCAL · PESQUISA SOB DEMANDA</span></footer>

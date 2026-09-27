@@ -7,7 +7,7 @@ export type Message = {
   content: string; created_at: string; tools_used: string[]
 }
 export type Decision = {
-  source: string; official: boolean; official_url: string | null; retrieved_at: string;
+  source: string; official: boolean; official_identifier: string | null; official_url: string | null; retrieved_at: string;
   process_number: string | null; case_class: string | null; court: string | null;
   chamber: string | null; rapporteur: string | null; judgment_date: string | null;
   publication_date: string | null; decision_type: string | null; summary: string | null;
