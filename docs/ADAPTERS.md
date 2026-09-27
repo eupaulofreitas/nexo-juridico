@@ -64,3 +64,29 @@ Campos ausentes continuam `null`.
 O teste real é separado da suíte normal: defina `NEXO_STJ_LIVE_TEST=1` e execute
 `pytest tests/test_stj.py::test_stj_live_official_open_data -q`. O Falcão não foi
 reinvestigado nesta continuação porque a fonte oficial STJ já ficou funcional.
+
+## Falcão — investigação inicial da nova missão
+
+Em 2026-09-27, a branch `feat/falcao-adapter` foi criada a partir do commit
+`2d81898`, com working tree inicialmente limpa. Ruff e a suíte relevante
+passaram: 14 testes, 1 teste real opt-in ignorado.
+
+A [Resolução 401/CSJT](https://juslaboris.tst.jus.br/handle/20.500.12178/242856)
+define o Falcão como repositório oficial da jurisprudência de primeiro e
+segundo graus. O [TRT9](https://www.trt9.jus.br/portal/pagina.xhtml?pagina=FALCAO&secao=168)
+indica `https://jurisprudencia.jt.jus.br/` como acesso oficial e descreve
+sentenças, acórdãos, decisões de admissibilidade de recurso de revista,
+decisões monocráticas e precedentes como tipos exibidos no portal. O
+[CNJ](https://www.cnj.jus.br/conheca-o-falcao-o-repositorio-oficial-de-jurisprudencia-da-justica-do-trabalho/)
+também relata documentos do TST no sistema, mas essa cobertura e suas coleções
+ainda não foram confirmadas empiricamente nesta missão.
+
+Uma requisição GET direta e pequena a
+`https://jurisprudencia.jt.jus.br/jurisprudencia-nacional/home` retornou HTTP
+403, `Server: CloudFront`, `X-Cache: Error from cloudfront`, com corpo de erro
+genérico de 919 bytes. A mesma rota retornou 403 no leitor web. A pesquisa de
+documentação oficial encontrou o manual de uso do portal, mas não confirmou
+uma API pública documentada para busca automatizada. Não houve tentativa de
+reproduzir desafio, alterar identidade, obter cookies por intervenção humana
+ou repetir chamadas 403. Contrato de busca, coleções e resultados reais seguem
+não validados; nenhum `FalcaoAdapter` foi criado nesta etapa.
