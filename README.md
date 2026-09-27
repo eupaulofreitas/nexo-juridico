@@ -8,7 +8,7 @@ Primeiro vertical slice local da aplicação pessoal de inteligência jurídica.
 - Casos e histórico de conversa em SQLite local.
 - Assessor Cível preparado para a OpenAI Responses API; sem `OPENAI_API_KEY`, mostra `CONFIGURATION_REQUIRED` e o restante continua disponível.
 - Pesquisa sob demanda por `SearchOrchestrator`, com isolamento de falhas e status por fonte.
-- Adapter STJ funcional sobre dados abertos oficiais: pesquisa sob demanda no JSON mensal mais recente da Quarta Turma, com cobertura parcial indicada na resposta. O SCON continua protegido por desafio anti-automação.
+- Adapter STJ sobre dados abertos oficiais: catálogo CKAN e pesquisa sob demanda em até seis JSONs mensais recentes de Turmas, Seções e Corte Especial, com cobertura efetiva indicada na resposta. O SCON continua protegido por desafio anti-automação.
 - Adapter TRF4 funcional sobre a pesquisa pública de jurisprudência do eproc: até 3 páginas e 30 acórdãos do TRF4 pesquisados na ementa, com link oficial de inteiro teor quando fornecido pelo portal, sem corpus local.
 - REST API e fachada para futuro transporte MCP compartilham os mesmos serviços de aplicação.
 

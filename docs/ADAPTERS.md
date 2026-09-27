@@ -4,7 +4,7 @@ Os resultados abaixo descrevem verificações pontuais em portais oficiais. Nenh
 
 | Fonte | Evidência observada | Estado nesta versão |
 | --- | --- | --- |
-| STJ | O SCON respondeu HTTP 403 com `Cf-Mitigated: challenge`. O [Portal de Dados Abertos do STJ](https://dadosabertos.web.stj.jus.br/) oferece acesso automatizado pela API CKAN e publica [espelhos de acórdãos da Quarta Turma](https://dadosabertos.web.stj.jus.br/dataset/espelhos-de-acordaos-quarta-turma). | `STJAdapter` consulta apenas o arquivo JSON mensal mais recente desse conjunto, em memória. A cobertura é parcial e explícita. |
+| STJ | O SCON respondeu HTTP 403 com `Cf-Mitigated: challenge`. O [Portal de Dados Abertos do STJ](https://dadosabertos.web.stj.jus.br/) oferece API CKAN e conjuntos mensais para Corte Especial, Seções e Turmas. | `STJAdapter` seleciona até seis arquivos JSON mensais recentes, em memória. A cobertura efetiva consta de cada resposta. |
 | Falcão / Justiça do Trabalho | O [TRT9](https://www.trt9.jus.br/portal/pagina.xhtml?pagina=FALCAO&secao=168) descreve o sistema. A página `https://jurisprudencia.jt.jus.br/` respondeu HTTP 403 via CloudFront na tentativa local. | Sem adapter: contrato público de pesquisa não foi validado. |
 | TJSP | A [consulta oficial e-SAJ](https://esaj.tjsp.jus.br/cjsg/consultaCompleta.do) respondeu HTTP 200, mas o formulário inclui reCAPTCHA e token de controle. | Sem adapter; não enviar formulário sem verificação exigida pelo portal. |
 | TRF1 / CJF | O [TRF1](https://www.trf1.jus.br/trf1/carta-servicos/jurisprudencia) aponta para o portal CJF. A página respondeu HTTP 200 e carrega reCAPTCHA. | Sem adapter nesta etapa. |
@@ -13,7 +13,7 @@ O STJ também respondeu com redirecionamento ao início do SCON quando se usou u
 
 Status do contrato: `SUCCESS_WITH_RESULTS`, `SUCCESS_EMPTY`, `UPSTREAM_UNAVAILABLE`, `UPSTREAM_CHANGED`, `RATE_LIMITED`, `ANTI_AUTOMATION_CHALLENGE`, `INVALID_QUERY`. `SUCCESS_EMPTY` só deve ser emitido depois de uma resposta válida de busca; não significa inexistência de precedentes.
 
-Próxima ampliação possível: avaliar outros conjuntos oficiais e uma consulta mais seletiva, sem transformar arquivos mensais em corpus persistente. TJMT não foi usado como validação nesta missão.
+Próxima ampliação possível: filtros explícitos de órgão e período na API, sujeitos a limites, sem transformar arquivos mensais em corpus persistente. TJMT não foi usado como validação nesta missão.
 
 ## Investigação direta do SCON — nova missão
 
@@ -35,15 +35,15 @@ automatizada nesta rede; o caminho funcional do STJ é o portal de dados abertos
 O próprio [portal oficial](https://dadosabertos.web.stj.jus.br/) declara acesso
 automatizado pela API CKAN. O [conjunto da Quarta Turma](https://dadosabertos.web.stj.jus.br/dataset/espelhos-de-acordaos-quarta-turma)
 descreve publicações mensais em JSON, sob licença Creative Commons Atribuição.
-O adapter usa dois GETs públicos sem autenticação, sem cookies fornecidos pelo
+Na versão inicial, o adapter usava dois GETs públicos sem autenticação, sem cookies fornecidos pelo
 cliente e sem sessão prévia:
 
 1. `https://dadosabertos.web.stj.jus.br/api/3/action/package_show?id=espelhos-de-acordaos-quarta-turma` para obter metadados e escolher o JSON mensal mais recente;
 2. a URL HTTPS oficial desse recurso, fornecida pelo catálogo, para ler os registros em memória.
 
 O arquivo `20260831.json` tinha 4.493.197 bytes e 1.303 registros no teste de
-2026-09-27. O adapter impõe limite de 8 MB por recurso, não segue redirects,
-aceita somente URL do host oficial e mostra até 20 resultados por consulta. A
+2026-09-27. A versão inicial impunha limite de 8 MB por recurso, não seguia redirects,
+aceitava somente URL do host oficial e mostrava até 20 resultados por consulta. A
 busca combina todos os termos normalizados **somente na ementa desse arquivo**.
 Não há paginação nem consulta textual do acervo completo por essa API: um
 `SUCCESS_EMPTY` significa ausência no arquivo pesquisado, não no STJ inteiro.
@@ -62,8 +62,97 @@ registro; não se apresenta como página individual nem como URL da íntegra.
 Campos ausentes continuam `null`.
 
 O teste real é separado da suíte normal: defina `NEXO_STJ_LIVE_TEST=1` e execute
-`pytest tests/test_stj.py::test_stj_live_official_open_data -q`. O Falcão não foi
+`pytest tests/test_stj.py::test_stj_live_official_open_data_two_organs -q`. O Falcão não foi
 reinvestigado nesta continuação porque a fonte oficial STJ já ficou funcional.
+
+## Ampliação do STJ por catálogo oficial CKAN
+
+Em 2026-09-27, `package_search?q=espelhos de acórdãos&rows=10` no
+[CKAN oficial](https://dadosabertos.web.stj.jus.br/api/3/action/package_search)
+respondeu HTTP 200 e listou dez conjuntos `espelhos-de-acordaos-*`: [Corte Especial](https://dadosabertos.web.stj.jus.br/dataset/espelhos-de-acordaos-corte-especial),
+[Primeira](https://dadosabertos.web.stj.jus.br/dataset/espelhos-de-acordaos-primeira-secao),
+[Segunda](https://dadosabertos.web.stj.jus.br/dataset/espelhos-de-acordaos-segunda-secao)
+e [Terceira Seção](https://dadosabertos.web.stj.jus.br/dataset/espelhos-de-acordaos-terceira-secao),
+e [Primeira](https://dadosabertos.web.stj.jus.br/dataset/espelhos-de-acordaos-primeira-turma),
+[Segunda](https://dadosabertos.web.stj.jus.br/dataset/espelhos-de-acordaos-segunda-turma),
+[Terceira](https://dadosabertos.web.stj.jus.br/dataset/espelhos-de-acordaos-terceira-turma),
+[Quarta](https://dadosabertos.web.stj.jus.br/dataset/espelhos-de-acordaos-quarta-turma),
+[Quinta](https://dadosabertos.web.stj.jus.br/dataset/espelhos-de-acordaos-quinta-turma)
+e [Sexta Turma](https://dadosabertos.web.stj.jus.br/dataset/espelhos-de-acordaos-sexta-turma).
+O catálogo também retornou um conjunto de íntegras do Diário da Justiça, **não
+selecionado** nesta integração. A presença de um nome no catálogo não prova
+cobertura integral da jurisprudência, nem de decisões monocráticas.
+
+Todos os dez conjuntos tinham arquivo JSON `20260831.json` como recurso
+mensal mais recente; o catálogo indicava atualização em 08/09/2026 e licença
+`cc-by`. Tamanhos declarados: Corte Especial 672.031 bytes; 1ª, 2ª e 3ª
+Seções 408.045, 612.995 e 414.979; 1ª a 6ª Turmas 1.753.945, 3.496.275,
+2.816.001, 4.493.197, **10.460.958** e 6.545.745 bytes. O arquivo da
+Quinta Turma excede o teto padrão de 8 MB e é ignorado com diagnóstico.
+
+`STJResourceCatalog` valida nome do conjunto, HTTPS, host e caminho do
+resource oficial, escolhe **somente o JSON mensal mais recente por órgão** e
+ordena Quarta Turma, Terceira Turma, Corte Especial, três Seções e demais
+Turmas. A ordem coloca primeiro as duas Turmas com resultado civil já
+verificado. `STJAdapter` consulta por padrão no máximo **6 recursos**, **8 MB
+por recurso**, **20 MB agregados de recursos**, **30 decisões** e **45 s
+globais**; o próprio catálogo fica limitado a 1 MB. Os parâmetros são
+configuráveis na construção do adapter, inclusive `organs` para selecionar
+órgãos. O catálogo solicita apenas as dez primeiras entradas ordenadas pelo
+CKAN; se a ordenação oficial mudar, algum conjunto pode não aparecer nesta
+execução. A janela temporal padrão é **somente a publicação mensal mais recente**
+de cada conjunto selecionado; não há busca em meses históricos nem filtro
+temporal público. A seleção depende dos tamanhos declarados e os bytes
+efetivos são rechecados no streaming. O corpo é pesquisado em memória por
+todos os termos normalizados da ementa e descartado depois da resposta.
+
+ID oficial do registro é a chave primária de deduplicação. Sem ID, a chave
+conservadora combina processo, órgão, data da decisão e ementa. Arquivos
+ilegíveis, acima do teto ou indisponíveis não derrubam recursos válidos: a
+mensagem de cobertura lista órgãos e meses efetivamente processados,
+quantidade de recursos, bytes, tempo e exclusões. `SUCCESS_EMPTY` só ocorre
+após pelo menos um arquivo válido. A URL de cada decisão é a do **arquivo
+mensal oficial**, junto ao ID do registro; `full_text_url` permanece nulo,
+pois o espelho não forneceu permalink individual ou íntegra verificada.
+
+Verificação real pontual: o [JSON da Terceira Turma de agosto de 2026](https://dadosabertos.web.stj.jus.br/dataset/74a99dea-a197-4d73-a169-d8c8f8f0b175/resource/fef2eb32-c4b6-4c6c-951d-cdc4ed84e01d/download/20260831.json)
+respondeu HTTP 200, 2.816.001 bytes, 967 registros; nove ementas continham
+todos os termos `responsabilidade civil dano moral`. Uma delas é ID
+`1460095`, processo `2230535`, classe `RECURSO ESPECIAL`, relator
+`MOURA RIBEIRO`, órgão `TERCEIRA TURMA`, julgamento `20260812`,
+publicação `17/08/2026`. A amostra correspondente da Quarta Turma, ID
+`1457069`, está documentada acima. Ambos são verificáveis pelos arquivos
+oficiais, mas essa medição direta **não** comprova que a execução federada
+com seis recursos conclua em todas as redes. Os arquivos atuais apresentaram
+caracteres de substituição em parte do texto da fonte; o adapter não os
+"corrige" por adivinhação.
+
+A primeira execução opt-in da nova versão encontrou `ReadTimeout` no
+catálogo após 20 s; duas consultas pontuais de `package_show` também
+terminaram em 30 s. A análise da resposta inicial identificou um 11º
+conjunto não usado, com milhares de metadados de recursos. Reduzir `rows`
+de 100 para 10 fez o CKAN retornar os dez conjuntos de espelhos em **417.044
+bytes e 5,5 s**, frente aos 2.218.366 bytes da consulta anterior.
+A medição direta do JSON da Terceira Turma levou aproximadamente 10 s.
+Depois desse ajuste, o teste real opt-in de dois órgãos passou em **31,7 s**.
+O smoke da API local `POST /v1/search` com a configuração padrão respondeu
+HTTP 200, `SUCCESS_WITH_RESULTS`, **21 decisões** de duas Turmas,
+**6/6 arquivos selecionados consultados**, **9.834.292 bytes** transferidos
+(catálogo incluído) e **27,2 s**. Os seis arquivos eram os de agosto/2026 da
+Quarta e Terceira Turmas, Corte Especial e três Seções. Os outros quatro
+conjuntos ficaram fora da execução por teto de seis recursos ou pelo limite
+de tamanho da Quinta Turma. O resultado da API incluiu as duas amostras
+oficiais acima. `/v1/capabilities` respondeu HTTP 200 e expôs a cobertura
+limitada; o frontend mostra órgão, ID, proveniência e mensagem parcial.
+Essas medições são pontuais, não garantia de latência ou completude futura.
+
+As referências recuperadas `stj-master` e `stfstj-master` continham
+rotas históricas do SCON, POST, sessão e paginação; `juscraper-main` não
+trouxe um cliente atual de jurisprudência do STJ. Os ZIPs com sufixos
+`(1)`/`(2)` citados na missão não estavam presentes; foram usadas apenas
+as cópias já extraídas dos ZIPs equivalentes, sem executar código externo.
+As pistas de SCON não foram incorporadas porque o acesso atual exige desafio
+Cloudflare. Nenhum código de terceiro foi copiado.
 
 ## Falcão — investigação inicial da nova missão
 

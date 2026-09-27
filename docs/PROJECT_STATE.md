@@ -116,7 +116,8 @@ Esses documentos são referência funcional, não prova de que o código-fonte a
 
 ## Pendências
 
-- Ampliar a cobertura de decisões oficiais além do arquivo mensal da Quarta Turma, preservando consulta sob demanda e proveniência.
+- Branch `feat/stj-coverage-expansion` ampliou o STJAdapter para catálogo CKAN e até seis arquivos mensais recentes por consulta, sem persistência. O teste real opt-in passou com decisões da Quarta e Terceira Turmas. A API local retornou 21 decisões, seis arquivos consultados, 9.834.292 bytes e 27,2 s; `/v1/capabilities` respondeu HTTP 200. Consulte `docs/ADAPTERS.md` para limites, amostras e proveniência.
+- Avaliar filtros públicos de órgão/período e uma segunda janela mensal apenas após medir custo e latência. O teste real depende da disponibilidade pontual do CKAN oficial.
 - Testar OpenAI em ambiente com chave autorizada; nenhum custo externo foi gerado nesta missão.
 - Conectar pesquisa ao assessor como ferramenta, com proveniência e controle de contexto.
 - Implementar transporte MCP local somente quando houver necessidade concreta; a fachada já reutiliza os serviços.
