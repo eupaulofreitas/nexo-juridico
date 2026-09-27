@@ -7,6 +7,7 @@ from pathlib import Path
 from .application import AdvisorService, CaseService, CourtAdapter, SearchOrchestrator
 from .infrastructure import OpenAIProvider, SQLiteStore
 from .stj import STJAdapter
+from .trf4 import TRF4Adapter
 
 
 @dataclass(frozen=True)
@@ -24,5 +25,5 @@ def build_services(
     return Services(
         cases=CaseService(db),
         advisor=AdvisorService(db, db, provider or OpenAIProvider(), root / "docs" / "legal"),
-        search=SearchOrchestrator(adapters if adapters is not None else [STJAdapter()]),
+        search=SearchOrchestrator(adapters if adapters is not None else [STJAdapter(), TRF4Adapter()]),
     )
