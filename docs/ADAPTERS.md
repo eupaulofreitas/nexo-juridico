@@ -14,3 +14,18 @@ O STJ também respondeu com redirecionamento ao início do SCON quando se usou u
 Status do contrato: `SUCCESS_WITH_RESULTS`, `SUCCESS_EMPTY`, `UPSTREAM_UNAVAILABLE`, `UPSTREAM_CHANGED`, `RATE_LIMITED`, `ANTI_AUTOMATION_CHALLENGE`, `INVALID_QUERY`. `SUCCESS_EMPTY` só deve ser emitido depois de uma resposta válida de busca; não significa inexistência de precedentes.
 
 Próxima investigação: buscar fonte oficial com API pública documentada ou contrato estável que forneça decisões com proveniência verificável. TJMT não foi usado como validação nesta missão.
+
+## Investigação direta do SCON — nova missão
+
+Em 2026-09-27, foram feitas cinco requisições GET pequenas, sem parâmetros,
+diretamente em `https://scon.stj.jus.br`: `/SCON/`,
+`/SCON/jurisprudencia/`, `/SCON/jurisprudencia/totalizaSucessivos.jsp`,
+`/SCON/acordaos/` e `/SCON/GetInteiroTeorDoAcordao`. Todas responderam HTTP
+403 com o cabeçalho `Cf-Mitigated: challenge`. Nenhuma expôs formulário,
+endpoint estruturado ou conteúdo de decisão à requisição HTTP desta máquina.
+Os sete testes relevantes de domínio, orquestração e STJ permaneceram passando.
+
+A investigação de protocolo e comportamento do WAF requer a etapa de
+escalonamento de Médio para Alto antes de avançar. Não houve tentativa de
+resolver ou contornar o desafio. O Falcão continua como segunda fonte a
+avaliar após encerrar legitimamente a investigação do SCON.
