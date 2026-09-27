@@ -1,0 +1,1 @@
+"""Nexo Jurídico local application."""
