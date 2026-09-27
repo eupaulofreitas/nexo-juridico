@@ -1,43 +1,42 @@
 # Nexo Jurídico
 
-Workspace inicial reconstruído a partir das especificações preservadas do Nexo Live Jurídico.
+Primeiro vertical slice local da aplicação pessoal de inteligência jurídica. O código anterior do Nexo Live não foi recuperado; `docs/legacy/` e `docs/legal/` foram preservados como especificações, não como implementação.
 
-## Estado inicial
+## O que funciona
 
-O código-fonte completo do MVP anterior não foi localizado no computador nem preservado como pacote baixável.
-Os documentos de integração, OpenAPI, regras jurídicas e perfis de uso foram recuperados e estão em `docs/legacy/` e `docs/legal/`.
+- UI em português para dashboard, casos, Assessor Cível e pesquisa.
+- Casos e histórico de conversa em SQLite local.
+- Assessor Cível preparado para a OpenAI Responses API; sem `OPENAI_API_KEY`, mostra `CONFIGURATION_REQUIRED` e o restante continua disponível.
+- Pesquisa sob demanda por `SearchOrchestrator`, com isolamento de falhas e status por fonte.
+- Adapter STJ que consulta a fonte oficial e comunica desafios anti-automação sem tentar resolvê-los. No teste de 2026-09-27, a fonte respondeu com desafio; nenhum acórdão foi extraído.
+- REST API e fachada para futuro transporte MCP compartilham os mesmos serviços de aplicação.
 
-Portanto, este repositório deve ser tratado como **reconstrução controlada**, não como continuação presumida de código inexistente.
+Não há corpus persistente de jurisprudência, embeddings ou banco vetorial. DataJud não é fonte jurisprudencial e não está implementado nesta etapa.
 
-## Objetivo
+## Início rápido — Windows PowerShell
 
-Construir o Nexo Jurídico como ambiente operacional pessoal para advocacia, com:
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e 'backend[dev]'
+npm --prefix frontend install
+.\.venv\Scripts\python.exe -m uvicorn nexo.api:app --app-dir backend --host 127.0.0.1 --port 8765
+```
 
-- interface própria;
-- assessores jurídicos especializados;
-- workspace por caso/processo;
-- pesquisa jurisprudencial federada em fontes oficiais;
-- API e MCP;
-- OpenAI como provider inicial de IA;
-- nenhuma dependência obrigatória de Google ou Anthropic;
-- nenhum corpus jurisprudencial persistente.
+Em outro terminal:
 
-## Princípio de jurisprudência
+```powershell
+npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173
+```
 
-O sistema consulta fontes oficiais sob demanda, normaliza resultados temporariamente e preserva proveniência e URL oficial.
-Não deve espelhar bases nacionais de jurisprudência.
+Abra `http://127.0.0.1:5173/`. API: `http://127.0.0.1:8765/docs`.
 
-## Primeiro vertical slice
+Teste e build:
 
-1. shell web local;
-2. Assessor Cível;
-3. Case Workspace;
-4. Search Orchestrator;
-5. STJ;
-6. Falcão (TST + TRTs), se tecnicamente estável;
-7. um TJ já suportado;
-8. um TRF;
-9. API/MCP compartilhando os mesmos serviços;
-10. testes e documentação.
+```powershell
+.\.venv\Scripts\ruff.exe check backend tests
+.\.venv\Scripts\python.exe -m pytest tests -q
+npm --prefix frontend run typecheck
+npm --prefix frontend run build
+```
 
-Veja `AGENTS.md`, `ARCHITECTURE.md` e `docs/PROJECT_STATE.md`.
+Veja [desenvolvimento local](docs/runbooks/LOCAL_DEVELOPMENT.md) para operação e [adapters](docs/ADAPTERS.md) para o estado das fontes.

@@ -1,0 +1,34 @@
+# Desenvolvimento local
+
+Execute na raiz do repositório, com Python 3.12+ e Node 20+.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e 'backend[dev]'
+npm --prefix frontend install
+```
+
+Terminal 1:
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn nexo.api:app --app-dir backend --host 127.0.0.1 --port 8765
+```
+
+Terminal 2:
+
+```powershell
+npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173
+```
+
+Abra `http://127.0.0.1:5173/`. O Vite encaminha `/health` e `/v1` para o FastAPI. O arquivo operacional padrão é `data/nexo.sqlite3`, ignorado pelo Git. Para outro arquivo, defina `NEXO_DB_PATH` com caminho absoluto antes de iniciar o backend. Não use o diretório de dados como corpus jurisprudencial.
+
+```powershell
+.\.venv\Scripts\ruff.exe check backend tests
+.\.venv\Scripts\python.exe -m pytest tests -q
+npm --prefix frontend run typecheck
+npm --prefix frontend run build
+```
+
+Smoke por HTTP: `GET /health`, `GET /v1/capabilities`, `POST /v1/cases`, `GET /v1/cases/{id}` e `POST /v1/search`. A busca pode retornar `ANTI_AUTOMATION_CHALLENGE` ou outro estado explícito da fonte, sem derrubar a aplicação. A UI explica a falta de `OPENAI_API_KEY` no Assessor Cível.
+
+Portas locais: 8765 para backend, 5173 para frontend. Não mude `--host` para endereço público sem autorização e desenho de autenticação.

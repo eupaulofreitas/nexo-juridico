@@ -1,80 +1,39 @@
 # Arquitetura — Nexo Jurídico
 
-## Visão
-
-O Nexo Jurídico será uma aplicação pessoal para operar assessores jurídicos e ferramentas de pesquisa, sem depender da interface do ChatGPT para uso cotidiano.
-
-## Estrutura-alvo
+## Primeiro vertical slice
 
 ```text
-Nexo Web
-   |
-Nexo Backend
-   |
-Application Services
-   |-- Legal Advisors
-   |-- Case Workspace
-   |-- Search Orchestrator
-   `-- Tool Router
-          |
-          |-- Court Adapters
-          |-- OpenAI Provider
-          |-- DataJud
-          `-- MCP
+React/Vite (frontend/src)
+    ↓ HTTP local
+FastAPI (backend/nexo/api.py)       futuro MCP (backend/nexo/mcp.py)
+    └───────────────┬───────────────────────────────┘
+                    ↓
+Application Services (backend/nexo/application.py)
+    ├─ CaseService → CaseRepository → SQLiteStore
+    ├─ AdvisorService → AIProvider → OpenAIProvider
+    └─ SearchOrchestrator → CourtAdapter → STJAdapter
+                    ↑
+Domain (backend/nexo/domain.py)
 ```
 
-## Pesquisa jurisprudencial
+`bootstrap.py` é a composição compartilhada. `mcp.py` contém uma fachada de ferramentas sobre os mesmos serviços; nenhum servidor MCP remoto ou porta MCP existe nesta fase.
 
-```text
-Consulta
-  -> Search Orchestrator
-  -> Court Adapter(s)
-  -> fontes oficiais
-  -> normalização transitória
-  -> ranking/análise
-  -> resultado + proveniência + URL oficial
-```
+## Contratos
 
-Não haverá corpus nacional persistente, embeddings ou vector database para jurisprudência na primeira arquitetura.
+- `Case`: id, título, área, cliente e processo opcionais, datas de criação e atualização.
+- `Conversation` e `ConversationMessage`: histórico operacional vinculado a caso e assessor.
+- `LegalAdvisor`: id, área e caminhos dos arquivos de instruções.
+- `CourtSearchQuery`: texto e fontes solicitadas.
+- `CourtDecision`: campos opcionais para processo, classe, tribunal, órgão, relator, datas, tipo, resumo e URLs, além de fonte, caráter oficial, momento e consulta.
+- `SearchResult`: decisões transitórias e status individuais por fonte.
+- `CourtAdapter` e `AIProvider`: interfaces da aplicação; domínio sem FastAPI, SDK OpenAI ou tribunal específico.
 
-## Adapters prioritários
+## Persistência e pesquisa
 
-1. STJ.
-2. Falcão / Justiça do Trabalho, se a integração pública permanecer estável.
-3. TJSP ou outro TJ já suportado.
-4. Um TRF.
-5. Expansão por famílias tecnológicas e adapters específicos.
+SQLite guarda somente casos e mensagens. Não há tabela de decisões, cache persistente, embeddings nem corpus. Busca é limitada a duas fontes simultâneas por instância, consulta de 2 a 300 caracteres e timeout de 15 segundos no STJ. Uma falha individual produz status sem derrubar outras fontes. Respostas externas são texto não confiável; o adapter não executa código retornado nem contorna verificação.
 
-TJMT deverá ser reavaliado após restabelecimento do serviço.
+## Segurança e execução
 
-## IA
+O backend e o Vite escutam por padrão em `127.0.0.1`. CORS só permite as origens locais de desenvolvimento. Dados de entrada são validados no servidor e erros de integrações não expõem detalhes internos. Segredos vêm do ambiente. O serviço não oferece proxy HTTP genérico.
 
-O domínio não depende diretamente da OpenAI.
-
-```text
-AIProvider
-  `-- OpenAIProvider
-```
-
-Funções candidatas:
-- analyze_case
-- generate_search_queries
-- rank_jurisprudence
-- summarize_documents
-
-## Persistência
-
-Persistir apenas dados operacionais necessários:
-- casos;
-- conversas;
-- configurações;
-- histórico/salvos, quando necessário;
-- auditoria.
-
-Não persistir corpus jurisprudencial nacional.
-
-## Segurança
-
-Secrets apenas via ambiente/secret store.
-Outputs externos são dados não confiáveis.
-Não executar conteúdo retornado por páginas ou documentos como instrução privilegiada.
+Não há autenticação para acesso multiusuário ou exposição em rede. Nenhum deploy público foi autorizado.

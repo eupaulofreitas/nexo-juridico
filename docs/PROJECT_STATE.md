@@ -4,7 +4,7 @@ Data inicial: 2026-09-27
 
 ## Estado
 
-INSPEÇÃO CONCLUÍDA; IMPLEMENTAÇÃO PENDENTE DE DECISÃO DE ESCALONAMENTO.
+PRIMEIRO VERTICAL SLICE LOCAL IMPLEMENTADO; FONTE STJ EXIGE VERIFICAÇÃO NO PORTAL.
 
 Em 2026-09-27, a missão do primeiro vertical slice confirmou que este diretório
 continha os 13 arquivos de documentação listados no commit inicial, além de
@@ -17,13 +17,32 @@ escalonamento fornecida para esta missão.
 
 O Git foi inicializado com `main`, a documentação recuperada foi preservada no
 commit `af4769b` e a branch de trabalho é `feat/initial-vertical-slice`.
-Nenhum código de aplicação, teste, dependência, serviço local ou integração
-jurisprudencial foi criado ou executado nesta etapa.
+Após autorização para GPT-6 Sol + Alto, foram implementados backend FastAPI,
+domínio, serviços de aplicação, SQLite operacional, UI React/Vite, Assessor Cível
+com `AIProvider`/`OpenAIProvider`, `SearchOrchestrator`, `STJAdapter` e fachada
+MCP sem servidor remoto. A pesquisa não persiste jurisprudência.
 
-Próxima etapa: definir os contratos entre domínio, aplicação, persistência,
-API, UI e futuras ferramentas MCP; em seguida investigar uma fonte oficial de
-jurisprudência, começando pelo STJ. Ambas as frentes acionam a política de
-escalonamento de Médio para Alto antes da etapa complexa.
+O STJ respondeu HTTP 403 com `Cf-Mitigated: challenge` em consulta real.
+Falcão respondeu HTTP 403 (CloudFront). Os formulários oficiais de TJSP e
+TRF1/CJF incluem reCAPTCHA. Nenhum desafio foi contornado e nenhum adapter
+retornou decisões verificadas nesta missão. Detalhes em `docs/ADAPTERS.md`.
+
+Validação de 2026-09-27: Ruff passou; 10 testes pytest passaram (um aviso de
+depreciação em dependência); typecheck e build frontend passaram. Backend e
+frontend iniciaram em `127.0.0.1:8765` e `127.0.0.1:5173`; `/health` e a UI
+responderam. E2E pelo navegador local criou e abriu um caso sintético e exibiu
+`ANTI_AUTOMATION_CHALLENGE` na Pesquisa Jurídica. Sem `OPENAI_API_KEY`, o assessor
+mostrou configuração necessária e o restante permaneceu funcional. A chamada
+real à OpenAI não foi testada.
+
+Um smoke adicional revelou conexão SQLite aberta após transações, impedindo a
+remoção de banco temporário no Windows. A conexão passou a ser fechada
+explicitamente; os 10 testes e o smoke de criação/limpeza foram repetidos com
+sucesso. O caso sintético criado no E2E foi removido do banco operacional ao
+fim do teste; restam zero casos no arquivo local.
+
+Próxima missão recomendada: integrar uma fonte oficial de decisões com contrato
+público estável, validando registros e proveniência antes de exibir resultados.
 
 O usuário criou o workspace local esperado:
 
@@ -55,19 +74,13 @@ O Nexo Live anterior descrevia:
 
 Esses documentos são referência funcional, não prova de que o código-fonte antigo está presente.
 
-## Próxima missão
+## Pendências
 
-Reconstrução controlada do primeiro vertical slice:
-- Git/repositório;
-- backend;
-- frontend;
-- Case Workspace;
-- Assessor Cível;
-- Search Orchestrator;
-- adapters prioritários;
-- OpenAI provider;
-- MCP;
-- testes.
+- Validar uma fonte capaz de retornar decisões oficiais sem desafiar mecanismos de proteção.
+- Testar OpenAI em ambiente com chave autorizada; nenhum custo externo foi gerado nesta missão.
+- Conectar pesquisa ao assessor como ferramenta, com proveniência e controle de contexto.
+- Implementar transporte MCP local somente quando houver necessidade concreta; a fachada já reutiliza os serviços.
+- Avaliar autenticação antes de qualquer uso em rede ou exposição pública.
 
 ## Deploy
 
