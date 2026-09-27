@@ -15,7 +15,7 @@ export type Decision = {
 }
 export type SourceStatus = { source: string; status: string; message: string | null }
 export type SearchResult = { decisions: Decision[]; sources: SourceStatus[] }
-export type Capabilities = { sources: string[]; advisor: string; persistent_jurisprudence: boolean }
+export type Capabilities = { sources: string[]; source_details?: Record<string, string>; advisor: string; persistent_jurisprudence: boolean }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, { ...init, headers: { 'Content-Type': 'application/json', ...init?.headers } })

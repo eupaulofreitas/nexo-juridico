@@ -101,7 +101,7 @@ export default function App() {
   async function runSearch(event: FormEvent) {
     event.preventDefault()
     setBusy(true); setError(''); setResults(null)
-    try { setResults(await api.search(query.trim(), [source])) }
+    try { setResults(await api.search(query.trim(), source === 'ALL' ? ['STJ', 'TRF4'] : [source])) }
     catch (exc) { setError((exc as Error).message) }
     finally { setBusy(false) }
   }
@@ -133,7 +133,7 @@ export default function App() {
         <div className="metrics">
           <div className="metric"><span>CASOS ATIVOS</span><strong>{cases.length.toString().padStart(2, '0')}</strong><small>Casos no workspace</small></div>
           <div className="metric"><span>STATUS DO SISTEMA</span><strong className="metric-word">{backend === 'online' ? 'Ativo' : 'Offline'}</strong><small>Servidor local</small></div>
-          <div className="metric"><span>FONTE DISPONÍVEL</span><strong className="metric-word">{capabilities?.sources.join(', ') || '—'}</strong><small>Cobertura parcial em dados abertos</small></div>
+          <div className="metric"><span>FONTES DISPONÍVEIS</span><strong className="metric-word">{capabilities?.sources.join(', ') || '—'}</strong><small>Consulte a cobertura de cada fonte</small></div>
         </div>
         <div className="section-heading"><h2>Acesso rápido</h2><span>01 / 02</span></div>
         <div className="quick-grid">
@@ -191,14 +191,15 @@ export default function App() {
         <form className="panel search-form" onSubmit={runSearch}><label htmlFor="search-query">Termos da pesquisa</label>
           <div className="search-input-row"><input id="search-query" required minLength={2} maxLength={300} value={query} onChange={e => setQuery(e.target.value)} placeholder="Digite a tese, assunto ou expressão…" />
             <button className="primary" disabled={busy || backend !== 'online'}>{busy ? 'Pesquisando…' : 'Pesquisar →'}</button></div>
-          <label htmlFor="search-source">Fonte</label><select id="search-source" value={source} onChange={e => setSource(e.target.value)}>{(capabilities?.sources || ['STJ']).map(item => <option key={item} value={item}>{item}</option>)}</select>
+          <label htmlFor="search-source">Fonte</label><select id="search-source" value={source} onChange={e => setSource(e.target.value)}>{(capabilities?.sources || ['STJ']).map(item => <option key={item} value={item}>{item}</option>)}{capabilities?.sources.includes('STJ') && capabilities.sources.includes('TRF4') && <option value="ALL">STJ + TRF4</option>}</select>
+          {source !== 'ALL' && capabilities?.source_details?.[source] && <p className="form-note">{capabilities.source_details[source]}</p>}
           <p className="form-note">Uma busca vazia não comprova ausência de precedentes. Confira também o portal da fonte.</p></form>
         {results && <div className="results"><div className="section-heading"><h2>Resposta da pesquisa</h2><span>{results.decisions.length} resultados</span></div>
           {results.sources.map(item => <div className="source-state panel" key={item.source}><span className="detail-label">{item.source} · FONTE OFICIAL</span><strong>{statusLabel(item.status)}</strong><p>{item.message || 'Consulta concluída.'}</p>
-            {item.status !== 'SUCCESS_WITH_RESULTS' && <a href={item.source === 'STJ' ? 'https://scon.stj.jus.br/SCON/' : '#'} target="_blank" rel="noreferrer">Abrir portal oficial ↗</a>}</div>)}
+            {item.status !== 'SUCCESS_WITH_RESULTS' && <a href={item.source === 'STJ' ? 'https://scon.stj.jus.br/SCON/' : 'https://eproc-jur.trf4.jus.br/eproc2trf4/externo_controlador.php?acao=jurisprudencia@jurisprudencia/pesquisar'} target="_blank" rel="noreferrer">Abrir portal oficial ↗</a>}</div>)}
           {results.decisions.map((item, index) => <article className="decision panel" key={`${item.source}-${index}`}><span className="detail-label">DADOS DA FONTE OFICIAL · {item.source}</span>
-            <h3>{item.process_number || item.decision_type || 'Decisão'}</h3><div className="decision-meta"><span>Tribunal: {item.court || 'Não informado'}</span><span>ID na fonte: {item.official_identifier || 'Não informado'}</span><span>Relator: {item.rapporteur || 'Não informado'}</span><span>Órgão: {item.chamber || 'Não informado'}</span><span>Data: {item.judgment_date || item.publication_date || 'Não informada'}</span><span>Recuperado: {date(item.retrieved_at)}</span></div>
-            <p>{item.summary || 'Ementa não disponível.'}</p>{item.official_url && <a href={item.official_url} target="_blank" rel="noreferrer">Abrir arquivo oficial de origem ↗</a>}</article>)}
+            <h3>{item.process_number || item.decision_type || 'Decisão'}</h3><div className="decision-meta"><span>Tribunal: {item.court || 'Não informado'}</span><span>ID na fonte: {item.official_identifier || 'Não informado'}</span><span>Classe: {item.case_class || 'Não informada'}</span><span>Tipo: {item.decision_type || 'Não informado'}</span><span>Relator: {item.rapporteur || 'Não informado'}</span><span>Órgão: {item.chamber || 'Não informado'}</span><span>Data: {item.judgment_date || item.publication_date || 'Não informada'}</span><span>Recuperado: {date(item.retrieved_at)}</span></div>
+            <p>{item.summary || 'Ementa não disponível.'}</p>{item.official_url && <a href={item.official_url} target="_blank" rel="noreferrer">{item.source === 'TRF4' ? 'Abrir consulta processual oficial ↗' : 'Abrir arquivo oficial de origem ↗'}</a>}{item.full_text_url && <a href={item.full_text_url} target="_blank" rel="noreferrer">Abrir inteiro teor ↗</a>}</article>)}
           <div className="analysis-note">ANÁLISE POR IA · Não realizada nesta pesquisa.</div></div>}
       </section>}
       <footer>© NEXO JURÍDICO <span>USO LOCAL · PESQUISA SOB DEMANDA</span></footer>
