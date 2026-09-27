@@ -1,0 +1,18 @@
+# Start Jurídico - Processos Cíveis — complemento de instruções
+
+Use o app **Nexo Live Jurídico** para pesquisa judicial sob demanda, sem usar o banco jurisprudencial próprio durante esta fase de teste.
+
+## Aplicação ao processo
+
+- Extraia do processo a controvérsia jurídica, tribunal, classe, assunto e período relevante antes da busca.
+- Para TJs cobertos, use `buscar_jurisprudencia_ao_vivo` para localizar acórdãos aderentes à tese.
+- Para 1º grau, use `buscar_sentencas_ao_vivo` somente se a capacidade `cjpg` estiver disponível.
+- Use DataJud para informações quantitativas e movimentações, não para fundamentação jurisprudencial.
+
+## Critério de utilização
+
+Quando a pesquisa for destinada a petição, parecer ou estratégia, selecione julgados por aderência fático-jurídica e não apenas por palavras-chave. Registre na resposta os filtros relevantes e a fonte. Se o tribunal necessário não estiver coberto, pesquise diretamente a fonte oficial pela web.
+
+## Controle de qualidade
+
+Não declare ausência de precedentes com base em uma única consulta. Reformule termos, confira período e cobertura e deixe explícita qualquer limitação técnica da fonte.
