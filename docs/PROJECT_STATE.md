@@ -6,6 +6,22 @@ Data inicial: 2026-09-27
 
 PRIMEIRO VERTICAL SLICE LOCAL IMPLEMENTADO; STJ FUNCIONAL COM COBERTURA PARCIAL VIA DADOS ABERTOS.
 
+## Investigação Falcão de 2026-09-27
+
+Na branch `feat/falcao-adapter`, a pesquisa pública pelo navegador no Falcão
+retornou acórdão real do TRT16 para `horas extras intervalo intrajornada`, com
+processo, relatora, órgão julgador, data e ementa. Também foram observados
+exemplos de sentenças, decisões monocráticas, admissibilidade de recurso de
+revista e precedentes do TST e de TRTs. A verificação é pontual, sem afirmação
+de completude nacional. O acesso HTTP direto a home, JavaScript estático e
+link oficial do processo respondeu 403 via CloudFront nesta máquina; não foi
+encontrada documentação oficial de API pública do Falcão. Os requests internos
+do navegador não puderam ser inspecionados com as ferramentas disponíveis.
+Resultado: **FAILURE TÉCNICA DA INTEGRAÇÃO**; sem `FalcaoAdapter` e sem
+contornar proteção. Evidências em `docs/ADAPTERS.md`. Próxima investigação
+recomendada: pesquisa pública de jurisprudência do TRF4, com validação prévia
+do contrato de consumo automatizado.
+
 Em 2026-09-27, a missão do primeiro vertical slice confirmou que este diretório
 continha os 13 arquivos de documentação listados no commit inicial, além de
 `.env.example` e `.gitignore` preexistentes (ocultos na primeira listagem).

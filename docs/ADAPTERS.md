@@ -90,3 +90,23 @@ uma API pública documentada para busca automatizada. Não houve tentativa de
 reproduzir desafio, alterar identidade, obter cookies por intervenção humana
 ou repetir chamadas 403. Contrato de busca, coleções e resultados reais seguem
 não validados; nenhum `FalcaoAdapter` foi criado nesta etapa.
+
+## Falcão — conclusão da investigação de integração
+
+Em 2026-09-27, o navegador comum abriu o [portal oficial](https://jurisprudencia.jt.jus.br/jurisprudencia-nacional/home), versão 2.15.3, sem login. A pesquisa `horas extras intervalo intrajornada` exibiu resultados reais. Na coleção **Acórdãos**, o primeiro card mostrou TRT16, classe ROT, processo `0016621-73.2019.5.16.0022`, relatoria de Marcia Andrea Farias da Silva, 1ª Turma, juntado em 11/06/2021. A ementa aborda horas extras e intervalo intrajornada. O link de pesquisa por número gerado pelo próprio portal abriu o mesmo processo em uma nova aba: [processo no Falcão](https://jurisprudencia.jt.jus.br/jurisprudencia-nacional/pesquisa/numero/0016621-73.2019.5.16.0022?abaSelecionada=acordaos). Esse acesso comprova a consulta **humana pelo navegador**, não um contrato HTTP consumível pelo backend.
+
+| Coleção do portal | Validação visual pontual | Estado de integração automatizada |
+| --- | --- | --- |
+| `acordaos` | Card e ementa reais do TRT16 acima. | Indisponível nesta rede. |
+| `sentencas` | Sentença ATOrd `0001131-94.2019.5.22.0005`, TRT22, 5ª Vara do Trabalho de Teresina. | Indisponível nesta rede. |
+| `decisoesmonocraticas` | Decisão AP `0000862-91.2015.5.22.0103`, TRT22. | Indisponível nesta rede. |
+| `recursorevista` | Decisão de admissibilidade ROT `0000795-35.2015.5.22.0004`, TRT22. | Indisponível nesta rede. |
+| `precedentes` | IRR 85 do TST, com link oficial ao Pangea BNP; a lista também exibiu precedentes do TRT15 e TRT18. | Indisponível nesta rede. |
+
+Assim, os cinco tipos ficaram **parcialmente validados** no navegador. A amostra identifica TRT16, TRT22, TRT15, TRT18 e TST em tipos distintos; não demonstra completude nacional, atualização uniforme, todos os TRTs nem que acórdãos do TST estejam cobertos. A [Resolução 401/CSJT](https://juslaboris.tst.jus.br/handle/20.500.12178/242856) define o repositório oficial para primeiro e segundo graus; a presença visual de precedentes do TST não amplia, por si, o alcance normativo dessa resolução.
+
+As requisições HTTP diretas feitas nesta máquina foram pontuais e distintas: GET da rota `/jurisprudencia-nacional/home`, GET com intervalo de bytes do arquivo estático `/jurisprudencia-nacional/main.54baa52c3b68d209.js` observado no console do navegador e GET da URL de processo gerada pelo portal acima. Todas responderam **HTTP 403**, `Server: CloudFront`, `X-Cache: Error from cloudfront`, com página genérica de erro de 919 bytes. A rota inicial não foi repetida cegamente. O bloqueio também impediu ler o JavaScript estático pelo cliente HTTP. A interface de inspeção disponível no navegador permitiu observar a página e o console, mas não expôs os requests de rede de pesquisa; portanto método, payload, parâmetros, paginação, endpoint JSON, `sessionId`, cookies e headers funcionais **não foram confirmados**. Não se presumiu que um endpoint interno, caso exista, seja uma API pública autorizada.
+
+As páginas oficiais consultadas do CSJT, TST e [TRT9](https://www.trt9.jus.br/portal/pagina.xhtml?pagina=FALCAO&secao=168) descrevem o repositório e o uso interativo; a investigação **não encontrou documentação oficial de API pública de pesquisa do Falcão**. Esta é uma ausência de evidência na pesquisa realizada, não uma afirmação de inexistência absoluta. Referências de terceiros a uma possível API do banco de jurisprudência não oferecem contrato oficial verificável para o Falcão nacional.
+
+**FAILURE TÉCNICA DA INTEGRAÇÃO:** a pesquisa visual é funcional, mas não foi validado um fluxo HTTP público, legítimo e executável pelo backend para recuperar resultados. Nenhum desafio ou proteção foi contornado, nenhum cookie de bypass foi reutilizado e nenhum `FalcaoAdapter` foi implementado. A próxima fonte prioritária para **investigação**, sem implementação nesta missão, é o TRF4: o [tribunal informa](https://www.trf4.jus.br/trf4/controlador.php?acao=noticia_visualizar&id_noticia=28787) acesso público à pesquisa de jurisprudência pelo eproc. É preciso verificar separadamente se há contrato de consumo automatizado permitido; a notícia não o comprova.
