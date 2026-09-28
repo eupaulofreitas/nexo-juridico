@@ -9,6 +9,16 @@ const nav: { id: Page; label: string; number: string }[] = [
   { id: 'search', label: 'Pesquisa Jurídica', number: '04' },
 ]
 const blank = { title: '', practice_area: 'Cível', client_name: '', process_number: '' }
+const sourceSets: Record<string, string[]> = {
+  ALL: ['STJ', 'TRF4'], STJ_TJSP: ['STJ', 'TJSP'], TRF4_TJSP: ['TRF4', 'TJSP'],
+  ALL_THREE: ['STJ', 'TRF4', 'TJSP'],
+}
+const sourceOptions = [
+  { value: 'ALL', label: 'STJ + TRF4' },
+  { value: 'STJ_TJSP', label: 'STJ + TJSP' },
+  { value: 'TRF4_TJSP', label: 'TRF4 + TJSP' },
+  { value: 'ALL_THREE', label: 'STJ + TRF4 + TJSP' },
+]
 
 function date(value: string) {
   return new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(value))
@@ -40,6 +50,8 @@ export default function App() {
   const [draft, setDraft] = useState('')
   const [query, setQuery] = useState('')
   const [source, setSource] = useState('STJ')
+  const selectedSources = sourceSets[source] || [source]
+  const includesSTJ = selectedSources.includes('STJ')
   const [results, setResults] = useState<SearchResult | null>(null)
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
@@ -68,14 +80,14 @@ export default function App() {
     }
   }, [selected, page])
   useEffect(() => {
-    if (page === 'search' && source !== 'TRF4' && stjCatalogState === 'idle') {
+    if (page === 'search' && includesSTJ && stjCatalogState === 'idle') {
       setStjCatalogState('loading')
       void api.stjCourtBodies().then(data => {
         setStjBodies(data.court_bodies)
         setStjCatalogState('loaded')
       }).catch(() => setStjCatalogState('error'))
     }
-  }, [page, source, stjCatalogState])
+  }, [page, includesSTJ, stjCatalogState])
 
   function openCase(item: Case) {
     setSelected(item)
@@ -116,16 +128,16 @@ export default function App() {
 
   async function runSearch(event: FormEvent) {
     event.preventDefault()
-    if (source !== 'TRF4' && dateFrom && dateTo && dateFrom > dateTo) {
+    if (includesSTJ && dateFrom && dateTo && dateFrom > dateTo) {
       setError('A data inicial deve ser anterior ou igual à data final.')
       return
     }
     setBusy(true); setError(''); setResults(null)
     try { setResults(await api.search(
-      query.trim(), source === 'ALL' ? ['STJ', 'TRF4'] : [source],
-      source === 'TRF4' ? undefined : {
+      query.trim(), selectedSources,
+      includesSTJ ? {
         date_from: dateFrom || null, date_to: dateTo || null, court_bodies: selectedBodies,
-      },
+      } : undefined,
     )) }
     catch (exc) { setError((exc as Error).message) }
     finally { setBusy(false) }
@@ -223,9 +235,9 @@ export default function App() {
         <form className="panel search-form" onSubmit={runSearch}><label htmlFor="search-query">Termos da pesquisa</label>
           <div className="search-input-row"><input id="search-query" required minLength={2} maxLength={300} value={query} onChange={e => setQuery(e.target.value)} placeholder="Digite a tese, assunto ou expressão…" />
             <button className="primary" disabled={busy || backend !== 'online'}>{busy ? 'Pesquisando…' : 'Pesquisar →'}</button></div>
-          <label htmlFor="search-source">Fonte</label><select id="search-source" value={source} onChange={e => setSource(e.target.value)}>{(capabilities?.sources || ['STJ']).map(item => <option key={item} value={item}>{item}</option>)}{capabilities?.sources.includes('STJ') && capabilities.sources.includes('TRF4') && <option value="ALL">STJ + TRF4</option>}</select>
-          {source !== 'ALL' && capabilities?.source_details?.[source] && <p className="form-note">{capabilities.source_details[source]}</p>}
-          {source !== 'TRF4' && <div className="stj-filters">
+          <label htmlFor="search-source">Fonte</label><select id="search-source" value={source} onChange={e => setSource(e.target.value)}>{(capabilities?.sources || ['STJ']).map(item => <option key={item} value={item}>{item}</option>)}{sourceOptions.filter(option => sourceSets[option.value].every(item => capabilities?.sources.includes(item))).map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
+          {selectedSources.map(item => capabilities?.source_details?.[item] && <p className="form-note" key={item}>{item}: {capabilities.source_details[item]}</p>)}
+          {includesSTJ && <div className="stj-filters">
             <div className="form-grid"><label htmlFor="stj-date-from">STJ · Julgamento de<input id="stj-date-from" type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} /></label>
               <label htmlFor="stj-date-to">Até<input id="stj-date-to" type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} /></label></div>
             <p className="form-note">O mês do arquivo seleciona candidatos; as datas filtram o julgamento, com publicação como fallback. Sem período, usa-se o arquivo mensal mais recente.</p>
@@ -238,14 +250,14 @@ export default function App() {
           <p className="form-note">Uma busca vazia não comprova ausência de precedentes. Confira também o portal da fonte.</p></form>
         {results && <div className="results"><div className="section-heading"><h2>Resposta da pesquisa</h2><span>{results.decisions.length} resultados</span></div>
           {results.sources.map(item => <div className="source-state panel" key={item.source}><span className="detail-label">{item.source} · FONTE OFICIAL</span><strong>{statusLabel(item.status)}</strong><p>{item.message || 'Consulta concluída.'}</p>
-            {item.status !== 'SUCCESS_WITH_RESULTS' && <a href={item.source === 'STJ' ? 'https://dadosabertos.web.stj.jus.br/dataset/' : 'https://eproc-jur.trf4.jus.br/eproc2trf4/externo_controlador.php?acao=jurisprudencia@jurisprudencia/pesquisar'} target="_blank" rel="noreferrer">Abrir portal oficial ↗</a>}</div>)}
+            {item.status !== 'SUCCESS_WITH_RESULTS' && <a href={item.source === 'STJ' ? 'https://dadosabertos.web.stj.jus.br/dataset/' : item.source === 'TJSP' ? 'https://eproc1g.tjsp.jus.br/eproc/externo_controlador.php?acao=jurisprudencia@jurisprudencia/pesquisar' : 'https://eproc-jur.trf4.jus.br/eproc2trf4/externo_controlador.php?acao=jurisprudencia@jurisprudencia/pesquisar'} target="_blank" rel="noreferrer">Abrir portal oficial ↗</a>}</div>)}
           {results.decisions.map((item, index) => <article className="decision panel" key={`${item.source}-${index}`}><span className="detail-label">DADOS DA FONTE OFICIAL · {item.source}</span>
-            <h3>{item.process_number || item.decision_type || 'Decisão'}</h3><div className="decision-meta"><span>Tribunal: {item.court || 'Não informado'}</span><span>ID na fonte: {item.official_identifier || 'Não informado'}</span><span>Classe: {item.case_class || 'Não informada'}</span><span>Tipo: {item.decision_type || 'Não informado'}</span><span>Relator: {item.rapporteur || 'Não informado'}</span><span>Órgão: {item.chamber || 'Não informado'}</span><span>Data: {item.judgment_date || item.publication_date || 'Não informada'}</span><span>Recuperado: {date(item.retrieved_at)}</span></div>
+            <h3>{item.process_number || item.decision_type || 'Decisão'}</h3><div className="decision-meta"><span>Tribunal: {item.court || 'Não informado'}</span><span>ID na fonte: {item.official_identifier || 'Não informado'}</span><span>Classe: {item.case_class || 'Não informada'}</span><span>Tipo: {item.decision_type || 'Não informado'}</span><span>Relator: {item.rapporteur || 'Não informado'}</span><span>Órgão: {item.chamber || 'Não informado'}</span><span>Julgamento: {item.judgment_date || 'Não informado'}</span><span>Publicação: {item.publication_date || 'Não informada'}</span><span>Recuperado: {date(item.retrieved_at)}</span></div>
             <p>{item.summary || 'Ementa não disponível.'}</p>{item.source === 'STJ' ? <div className="stj-decision-actions">
               {item.export_id ? <button type="button" className="primary" disabled={downloadingId !== null} onClick={() => void downloadPdf(item.export_id!)}>{downloadingId === item.export_id ? 'Preparando PDF…' : 'Baixar PDF com informações da decisão'}</button> : <p className="pdf-note">PDF indisponível para este resultado. Consulte a fonte oficial.</p>}
               <p className="pdf-note">Gerado pelo Nexo a partir dos dados oficiais disponibilizados pelo STJ.</p>
               {item.official_url && <><a href={item.official_url} target="_blank" rel="noreferrer">Ver fonte oficial ↗</a><p className="pdf-note">Arquivo estruturado disponibilizado pelo STJ.</p></>}
-            </div> : <>{item.official_url && item.official_url !== item.full_text_url && <a href={item.official_url} target="_blank" rel="noreferrer">Abrir arquivo oficial de origem ↗</a>}{item.full_text_url && <a href={item.full_text_url} target="_blank" rel="noreferrer">Abrir inteiro teor ↗</a>}{item.process_url && <a href={item.process_url} target="_blank" rel="noreferrer">Consultar processo ↗</a>}</>}</article>)}
+            </div> : <>{item.official_url && item.official_url !== item.full_text_url && <a href={item.official_url} target="_blank" rel="noreferrer">Ver fonte oficial ↗</a>}{item.full_text_url && <a href={item.full_text_url} target="_blank" rel="noreferrer">Abrir inteiro teor oficial ↗</a>}{!item.official_url && item.process_url && <a href={item.process_url} target="_blank" rel="noreferrer">Ver fonte oficial ↗</a>}{item.official_url && item.process_url && <a href={item.process_url} target="_blank" rel="noreferrer">Consultar processo ↗</a>}</>}</article>)}
           <div className="analysis-note">ANÁLISE POR IA · Não realizada nesta pesquisa.</div></div>}
       </section>}
       <footer>© NEXO JURÍDICO <span>USO LOCAL · PESQUISA SOB DEMANDA</span></footer>
