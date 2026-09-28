@@ -47,6 +47,12 @@ class ProcessMovement:
 
 
 @dataclass(frozen=True)
+class ProcessSubject:
+    description: str
+    principal: bool | None = None
+
+
+@dataclass(frozen=True)
 class PublicProcess:
     process_number: str
     official_identifier: str
@@ -55,7 +61,7 @@ class PublicProcess:
     system: str
     instance: str | None
     case_class: str | None
-    subjects: tuple[str, ...]
+    subjects: tuple[ProcessSubject, ...]
     district: str | None
     judicial_body: str | None
     judge: str | None

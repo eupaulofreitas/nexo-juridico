@@ -38,7 +38,7 @@ export function ProcessResults({ result }: { result: ProcessQueryResult }) {
       <div className="decision-meta"><span>CNJ: {formatProcessCnj(item.process_number)}</span><span>Órgão: {item.judicial_body || 'Não informado'}</span><span>Comarca: {item.district || 'Não informada'}</span><span>Fase: {item.phase || 'Não informada'}</span>
         {item.distribution_date && <span>Distribuição: {formatProcessDate(item.distribution_date)}</span>}
         <span>Consulta: {retrievedAt(item.retrieved_at)}</span></div>
-      {item.subjects.length > 0 && <p><strong>Assuntos:</strong> {item.subjects.join('; ')}</p>}
+      {item.subjects.length > 0 && <p><strong>Assuntos:</strong> {item.subjects.map((subject, index) => <span key={`${subject.description}-${index}`}>{index > 0 ? '; ' : ' '}{subject.description}{subject.principal === true ? ' — principal' : ''}</span>)}</p>}
       {item.active_parties.length > 0 && <p><strong>Polo ativo:</strong> {item.active_parties.join('; ')}</p>}
       {item.passive_parties.length > 0 && <p><strong>Polo passivo:</strong> {item.passive_parties.join('; ')}</p>}
       <div className="section-heading"><h2>Movimentações recentes</h2><span>{item.movements.length}</span></div>

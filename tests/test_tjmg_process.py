@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from nexo.api import create_app
 from nexo.application import ProcessQueryService, normalize_tjmg_cnj
+from nexo.domain import ProcessSubject
 from nexo.tjmg_process import API_URL, TJMGUnifiedProcessAdapter
 
 CNJ = "50062591720158130145"
@@ -71,7 +72,7 @@ def test_normalization_movements_and_official_url():
     assert result.coverage.systems == ("PJE",)
     process = result.processes[0]
     assert process.case_class == "Classe de teste"
-    assert process.subjects == ("Assunto",)
+    assert process.subjects == (ProcessSubject("Assunto"),)
     assert process.distribution_date == "2023-05-08T00:00:00"
     assert process.active_parties == ("Parte A",)
     assert [m.description for m in process.movements] == ["Ato público", "Distribuído"]
@@ -87,6 +88,26 @@ def test_missing_optional_fields_and_empty_movements():
     assert result.processes[0].case_class is None
     assert result.processes[0].subjects == ()
     assert result.processes[0].movements == ()
+
+
+def test_subjects_preserve_primary_other_order_and_no_duplicates():
+    result = run(lambda request: response(request, records=[record(
+        assuntoPrincipal=["Indenização por Dano Moral", "Outro principal"],
+        assunto=["Indenização por Dano Material", "Indenização por Dano Moral",
+                 "Outro assunto", "Indenização por Dano Material"],
+    )]))
+    assert result.status == "SUCCESS_WITH_RESULTS"
+    assert result.processes[0].subjects == (
+        ProcessSubject("Indenização por Dano Moral", True),
+        ProcessSubject("Outro principal", True),
+        ProcessSubject("Indenização por Dano Material", False),
+        ProcessSubject("Outro assunto", False),
+    )
+    single = run(lambda request: response(request, records=[record(
+        assuntoPrincipal=[], assunto=["Assunto único"])]))
+    assert single.processes[0].subjects == (ProcessSubject("Assunto único", False),)
+    unknown = run(lambda request: response(request, records=[record(assunto=["Sem indicador"])]))
+    assert unknown.processes[0].subjects == (ProcessSubject("Sem indicador"),)
 
 
 def test_multiple_official_systems_preserve_separate_records():
@@ -148,7 +169,9 @@ def test_process_api_uses_separate_service(tmp_path):
         async def query(self, number):
             assert number == CNJ
             async with httpx.AsyncClient(base_url=API_URL, transport=httpx.MockTransport(
-                lambda request: response(request, records=[record()])
+                lambda request: response(
+                    request, records=[record(assuntoPrincipal=["Principal"], assunto=["Secundário"])]
+                )
             )) as client:
                 return await TJMGUnifiedProcessAdapter(client).query(number)
 
@@ -159,6 +182,10 @@ def test_process_api_uses_separate_service(tmp_path):
     result = api.post("/v1/processes/query", json={"process_number": FORMATTED})
     assert result.status_code == 200 and result.json()["status"] == "SUCCESS_WITH_RESULTS"
     assert result.headers["cache-control"] == "no-store"
+    assert result.json()["processes"][0]["subjects"] == [
+        {"description": "Principal", "principal": True},
+        {"description": "Secundário", "principal": False},
+    ]
 
 
 @pytest.mark.skipif(os.getenv("NEXO_TJMG_PROCESS_LIVE_TEST") != "1", reason="live opt-in only")
@@ -168,3 +195,8 @@ def test_live_official_public_process():
     assert result.processes
     assert all(p.official_url.startswith("https://consulta.tjmg.jus.br/pesquisa?")
                and p.process_number == CNJ for p in result.processes)
+    assert all(
+        ProcessSubject("Indenização por Dano Moral", True) in process.subjects
+        and ProcessSubject("Indenização por Dano Material", False) in process.subjects
+        for process in result.processes
+    )

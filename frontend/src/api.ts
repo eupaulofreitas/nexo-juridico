@@ -25,9 +25,10 @@ export type SourceStatus = { source: string; status: string; message: string | n
 export type SearchResult = { decisions: Decision[]; sources: SourceStatus[] }
 export type Capabilities = { sources: string[]; source_details?: Record<string, string>; process_queries?: Record<string, string>; advisor: string; persistent_jurisprudence: boolean }
 export type ProcessMovement = { date: string | null; description: string; event: string | null; additional_info: string | null }
+export type ProcessSubject = { description: string; principal: boolean | null }
 export type PublicProcess = {
   process_number: string; official_identifier: string; official_url: string; source: string;
-  system: string; instance: string | null; case_class: string | null; subjects: string[];
+  system: string; instance: string | null; case_class: string | null; subjects: ProcessSubject[];
   district: string | null; judicial_body: string | null; judge: string | null;
   distribution_date: string | null; phase: string | null; active_parties: string[];
   passive_parties: string[]; movements: ProcessMovement[]; last_movement_date: string | null;

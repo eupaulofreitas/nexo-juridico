@@ -8,7 +8,13 @@ from urllib.parse import urlencode
 
 import httpx
 
-from .domain import ProcessCoverage, ProcessMovement, ProcessQueryResult, PublicProcess
+from .domain import (
+    ProcessCoverage,
+    ProcessMovement,
+    ProcessQueryResult,
+    ProcessSubject,
+    PublicProcess,
+)
 
 API_URL = "https://consulta-processual-api.tjmg.jus.br"
 PORTAL_URL = "https://consulta.tjmg.jus.br/pesquisa"
@@ -31,6 +37,23 @@ def _strings(value: object) -> tuple[str, ...]:
     if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
         return ()
     return tuple(item.strip() for item in value if item.strip())
+
+
+def _subjects(record: dict) -> tuple[ProcessSubject, ...]:
+    primary = record.get("assuntoPrincipal")
+    primary_known = isinstance(primary, list)
+    subjects: list[ProcessSubject] = []
+    seen: set[str] = set()
+    groups = (
+        (_strings(primary), True),
+        (_strings(record.get("assunto")), False if primary_known else None),
+    )
+    for descriptions, principal in groups:
+        for description in descriptions:
+            if description not in seen:
+                subjects.append(ProcessSubject(description, principal))
+                seen.add(description)
+    return tuple(subjects)
 
 
 def _json(response: httpx.Response, content: bytes) -> dict:
@@ -154,7 +177,7 @@ class TJMGUnifiedProcessAdapter:
                     official_url=_official_url(number, process_id), source=self.source,
                     system=system, instance=_text(record.get("tipoJustica")),
                     case_class=_text(record.get("classe")),
-                    subjects=_strings(record.get("assunto")),
+                    subjects=_subjects(record),
                     district=_text(record.get("comarca")),
                     judicial_body=_text(record.get("orgaoJulgador")),
                     judge=_text(record.get("magistrado")),

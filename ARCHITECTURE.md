@@ -30,7 +30,7 @@ Domain (backend/nexo/domain.py)
 - `CourtDecision`: campos opcionais para identificador oficial, processo, classe, tribunal, órgão, relator, datas, tipo, resumo, URLs e token efêmero de exportação, além de fonte, caráter oficial, momento e consulta.
 - `SearchResult`: decisões transitórias e status individuais por fonte. O status do STJ pode incluir `SearchCoverage` com órgãos, meses, recursos, exclusões, bytes e tempo.
 - `CourtAdapter` e `AIProvider`: interfaces da aplicação; domínio sem FastAPI, SDK OpenAI ou tribunal específico.
-- `ProcessQueryResult`, `PublicProcess`, `ProcessMovement` e `ProcessCoverage`: contrato processual distinto de `CourtDecision`; `ProcessQueryAdapter` fica atrás do serviço de aplicação.
+- `ProcessQueryResult`, `PublicProcess`, `ProcessSubject`, `ProcessMovement` e `ProcessCoverage`: contrato processual distinto de `CourtDecision`; cada assunto contém descrição e indicador de principal (`true`, `false` ou desconhecido). `ProcessQueryAdapter` fica atrás do serviço de aplicação.
 
 ## Persistência e pesquisa
 
