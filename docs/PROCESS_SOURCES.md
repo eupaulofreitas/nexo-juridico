@@ -22,4 +22,6 @@ A cobertura informa total reportado, registros retornados, sistemas e truncament
 
 `POST /v1/processes/query` usa `{ "process_number": "5006259-17.2015.8.13.0145" }` e retorna `ProcessQueryResult` com `status`, `coverage` e `processes`; a resposta usa `Cache-Control: no-store`. A tela **Consulta Processual** é separada de **Pesquisa Jurídica**. Um caso com número preenchido pode abrir a tela com o número pré-preenchido, mas a consulta não grava resultados no caso. REST e futuros transportes usam o mesmo serviço de aplicação. DataJud não foi necessário e não foi usado como substituto dos movimentos ou documentos do TJMG.
 
+Na apresentação, CNJ de 20 dígitos recebe a máscara oficial. Datas ISO sem fuso ou no formato `DD/MM/AAAA HH:mm:ss` observado na resposta real são exibidas em `DD/MM/AAAA`, com `HH:mm` quando o horário não é meia-noite. O backend mantém os valores brutos. Distribuição e assuntos são mostrados somente quando retornados pela fonte. A comparação visual humana com os três registros do portal oficial passou; o navegador automatizado local permaneceu bloqueado por política da ferramenta.
+
 O teste real opt-in é `NEXO_TJMG_PROCESS_LIVE_TEST=1` com `tests/test_tjmg_process.py::test_live_official_public_process`. As fixtures offline usam nomes sintéticos. O teste real confere contrato, CNJ e origem sem gravar dados pessoais na árvore Git.

@@ -19,6 +19,7 @@ def record(**changes):
         "classe": "Classe de teste", "assunto": ["Assunto"], "poloAtivo": ["Parte A"],
         "poloPassivo": ["Parte B"], "tipoJustica": "Primeira Instância",
         "orgaoJulgador": "Vara de teste", "comarca": "Comarca de teste",
+        "dataDistribuicao": "2023-05-08T00:00:00",
         "ultimaMovimentacao": {"data": "2025-01-02", "descricao": "Ato público"},
     }
     item.update(changes)
@@ -70,6 +71,8 @@ def test_normalization_movements_and_official_url():
     assert result.coverage.systems == ("PJE",)
     process = result.processes[0]
     assert process.case_class == "Classe de teste"
+    assert process.subjects == ("Assunto",)
+    assert process.distribution_date == "2023-05-08T00:00:00"
     assert process.active_parties == ("Parte A",)
     assert [m.description for m in process.movements] == ["Ato público", "Distribuído"]
     url = urlparse(process.official_url)

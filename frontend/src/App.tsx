@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api, type Capabilities, type Case, type Message, type SearchResult, type ProcessQueryResult } from './api'
+import { formatProcessCnj, formatProcessDate } from './processPresentation'
 
 type Page = 'home' | 'cases' | 'advisors' | 'search' | 'processes'
 const nav: { id: Page; label: string; number: string }[] = [
@@ -266,11 +267,13 @@ export default function App() {
           {processResult.processes.map(item => <article className="decision panel" key={item.official_identifier}>
             <span className="detail-label">{item.system} · {item.instance || 'Instância não informada'}</span>
             <h3>{item.case_class || 'Classe não informada'}</h3>
-            <div className="decision-meta"><span>CNJ: {item.process_number}</span><span>Órgão: {item.judicial_body || 'Não informado'}</span><span>Comarca: {item.district || 'Não informada'}</span><span>Fase: {item.phase || 'Não informada'}</span></div>
+            <div className="decision-meta"><span>CNJ: {formatProcessCnj(item.process_number)}</span><span>Órgão: {item.judicial_body || 'Não informado'}</span><span>Comarca: {item.district || 'Não informada'}</span><span>Fase: {item.phase || 'Não informada'}</span>
+              {item.distribution_date && <span>Distribuição: {formatProcessDate(item.distribution_date)}</span>}</div>
+            {item.subjects.length > 0 && <p><strong>Assuntos:</strong> {item.subjects.join('; ')}</p>}
             {item.active_parties.length > 0 && <p><strong>Polo ativo:</strong> {item.active_parties.join('; ')}</p>}
             {item.passive_parties.length > 0 && <p><strong>Polo passivo:</strong> {item.passive_parties.join('; ')}</p>}
             <div className="section-heading"><h2>Movimentações recentes</h2><span>{item.movements.length}</span></div>
-            {item.movements.length === 0 ? <p>Sem movimentações públicas retornadas.</p> : <ol className="process-movements">{item.movements.map((move, index) => <li key={`${item.official_identifier}-${index}`}><time>{move.date || 'Data não informada'}</time><span>{move.description}{move.additional_info ? ` — ${move.additional_info}` : ''}</span></li>)}</ol>}
+            {item.movements.length === 0 ? <p>Sem movimentações públicas retornadas.</p> : <ol className="process-movements">{item.movements.map((move, index) => <li key={`${item.official_identifier}-${index}`}><time>{formatProcessDate(move.date)}</time><span>{move.description}{move.additional_info ? ` — ${move.additional_info}` : ''}</span></li>)}</ol>}
             <a href={item.official_url} target="_blank" rel="noreferrer">Ver registro no portal oficial ↗</a>
           </article>)}
         </div>}
