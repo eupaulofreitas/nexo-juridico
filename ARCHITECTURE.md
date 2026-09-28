@@ -23,14 +23,14 @@ Domain (backend/nexo/domain.py)
 - `Case`: id, título, área, cliente e processo opcionais, datas de criação e atualização.
 - `Conversation` e `ConversationMessage`: histórico operacional vinculado a caso e assessor.
 - `LegalAdvisor`: id, área e caminhos dos arquivos de instruções.
-- `CourtSearchQuery`: texto e fontes solicitadas.
+- `CourtSearchQuery`: texto, fontes solicitadas e filtros opcionais específicos do STJ. Clientes antigos podem omitir os filtros; o TRF4 os ignora.
 - `CourtDecision`: campos opcionais para identificador oficial, processo, classe, tribunal, órgão, relator, datas, tipo, resumo, URL da decisão, URL de inteiro teor e URL processual, além de fonte, caráter oficial, momento e consulta.
-- `SearchResult`: decisões transitórias e status individuais por fonte.
+- `SearchResult`: decisões transitórias e status individuais por fonte. O status do STJ pode incluir `SearchCoverage` com órgãos, meses, recursos, exclusões, bytes e tempo.
 - `CourtAdapter` e `AIProvider`: interfaces da aplicação; domínio sem FastAPI, SDK OpenAI ou tribunal específico.
 
 ## Persistência e pesquisa
 
-SQLite guarda somente casos e mensagens. Não há tabela de decisões, cache persistente, embeddings nem corpus. Busca é limitada a duas fontes simultâneas por instância e consulta de 2 a 300 caracteres. O STJ consulta o catálogo CKAN oficial e seleciona o JSON mensal mais recente por órgão: até 6 recursos, 8 MB por recurso, 20 MB agregados, 30 resultados e 45 segundos globais. O catálogo solicita até 10 conjuntos e tem teto de 1 MB. `STJResourceCatalog` separa descoberta/seleção de metadados da leitura e normalização no `STJAdapter`. Recursos são processados em memória, com deduplicação por ID e cobertura efetiva na resposta. O TRF4 usa sessão pública do eproc, um POST de pesquisa de ementas e até dois POSTs de paginação, com timeout de 20 segundos por request, 45 segundos globais, até 3 páginas e 30 resultados. Uma falha individual produz status sem derrubar outras fontes. Respostas externas são texto não confiável; os adapters validam origem e formato, não executam código retornado nem contornam verificação.
+SQLite guarda somente casos e mensagens. Não há tabela de decisões, cache persistente, embeddings nem corpus. Busca é limitada a duas fontes simultâneas por instância e consulta de 2 a 300 caracteres. O STJ consulta o catálogo CKAN oficial; `STJResourceCatalog` valida metadados, e `STJResourcePlanner` seleciona arquivos sem executar HTTP ou parsing. A janela padrão é o último mês publicado; filtros de data permitem até 3 meses de recursos e incluem, quando disponível, um mês posterior como candidato a publicação tardia. O adapter aplica o filtro jurídico por data de julgamento, com publicação como fallback, e informa registros textualmente coincidentes sem data válida que foram omitidos. Tetos: 6 recursos, 8 MB por recurso, 20 MB agregados, 30 resultados e 45 segundos globais. O catálogo solicita até 10 conjuntos e tem teto de 1 MB. Recursos são processados em memória, com deduplicação por ID e cobertura efetiva na resposta. O TRF4 usa sessão pública do eproc, um POST de pesquisa de ementas e até dois POSTs de paginação, com timeout de 20 segundos por request, 45 segundos globais, até 3 páginas e 30 resultados. Uma falha individual produz status sem derrubar outras fontes. Respostas externas são texto não confiável; os adapters validam origem e formato, não executam código retornado nem contornam verificação.
 
 ## Segurança e execução
 

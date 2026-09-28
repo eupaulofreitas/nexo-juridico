@@ -116,6 +116,7 @@ Esses documentos são referência funcional, não prova de que o código-fonte a
 
 ## Pendências
 
+- Na branch `feat/stj-search-planner`, filtros opcionais de órgão e intervalo jurídico e um planner puro passaram a selecionar até três meses de arquivos oficiais do STJ dentro dos tetos existentes. A API expõe cobertura detalhada e mantém clientes antigos; a UI recebeu campos de período e órgãos lidos do CKAN. Cinco cenários reais foram medidos (1 a 6 recursos planejados, 2,6–6,0 s nesta rodada); busca federada real respondeu com 21 decisões STJ e 30 TRF4, ambas `SUCCESS_WITH_RESULTS`. O E2E visual ficou pendente porque Browser Use bloqueou a guia local por sua política de URL. Detalhes e limites em `docs/ADAPTERS.md`.
 - Branch `feat/stj-coverage-expansion` ampliou o STJAdapter para catálogo CKAN e até seis arquivos mensais recentes por consulta, sem persistência. O teste real opt-in passou com decisões da Quarta e Terceira Turmas. A API local retornou 21 decisões, seis arquivos consultados, 9.834.292 bytes e 27,2 s; `/v1/capabilities` respondeu HTTP 200. Consulte `docs/ADAPTERS.md` para limites, amostras e proveniência.
 - Avaliar filtros públicos de órgão/período e uma segunda janela mensal apenas após medir custo e latência. O teste real depende da disponibilidade pontual do CKAN oficial.
 - Testar OpenAI em ambiente com chave autorizada; nenhum custo externo foi gerado nesta missão.

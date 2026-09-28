@@ -154,6 +154,86 @@ as cópias já extraídas dos ZIPs equivalentes, sem executar código externo.
 As pistas de SCON não foram incorporadas porque o acesso atual exige desafio
 Cloudflare. Nenhum código de terceiro foi copiado.
 
+## STJ — filtros jurídicos e Resource Planner
+
+Na branch `feat/stj-search-planner`, `STJResourcePlanner` passou a receber
+somente filtros, metadados oficiais e limites. Ele não faz HTTP, parsing de
+ementa nem persistência. `STJResourceCatalog` preserva os JSONs mensais
+elegíveis do catálogo CKAN; o planner devolve a ordem, os recursos selecionados
+e os motivos de exclusão. O catálogo oficial observado continua listando dez
+conjuntos de espelhos, mas os órgãos oferecidos pela UI vêm de
+`GET /v1/stj/court-bodies`, consultado no catálogo atual, e não de uma
+afirmação fixa de disponibilidade. Um órgão selecionado pode não ter arquivo
+elegível no período ou dentro dos tetos; nesse caso a cobertura registra
+`NO_ELIGIBLE_RESOURCE`.
+
+`POST /v1/search` mantém `query` e `sources` e aceita o objeto opcional
+`stj` com `date_from`, `date_to`, `court_bodies`,
+`max_resources`, `max_total_bytes` e `global_timeout`. Nomes seguem
+a convenção `snake_case` existente. Omissão de `stj` preserva o
+comportamento anterior: **somente o mês de arquivo mais recente**.
+`max_resources`, bytes e timeout solicitados não podem aumentar os
+tetos do servidor. O teto por arquivo continua 8 MB; `max_months=3`;
+o total padrão permanece 20 MB, 30 resultados e 45 s globais. Datas
+impossíveis, ordem invertida e nomes de órgãos não reconhecidos produzem
+`INVALID_QUERY` no status do STJ antes de qualquer acesso externo. O
+TRF4 ignora os filtros específicos do STJ.
+
+O intervalo é aplicado em dois níveis distintos. Para planejar downloads,
+o nome `AAAAMMDD.json` identifica o **mês da publicação do arquivo**, sem
+ser tratado como data de julgamento. Em pesquisa com período explícito, o
+planner considera os meses solicitados e, se houver, o **mês seguinte**
+como candidato limitado para publicação tardia. Seleciona até três meses de
+recursos, distribui inicialmente vagas entre meses e depois preenche vagas
+com recursos mais recentes dos órgãos selecionados, respeitando bytes e
+quantidade. Na leitura dos registros, o filtro final usa
+`dataDecisao` quando válida; se ausente ou inválida, usa
+`dataPublicacao`. Registros textualmente coincidentes sem nenhuma
+dessas datas válidas são omitidos de consultas datadas e contados em
+`undated_matches`. Sem período, nenhuma data jurídica é usada para
+excluir registros. A diferença entre publicação do arquivo e julgamento
+impede afirmar cobertura histórica completa, mesmo com um mês posterior.
+
+O status da fonte inclui `coverage` com órgãos solicitados, presentes no
+catálogo e consultados, intervalo e meses efetivos, recursos planejados e
+processados, motivos e contagens de exclusão, bytes e segundos. A UI mostra
+uma mensagem compacta de **pesquisa parcial** com órgãos e meses
+efetivamente consultados; não afirma pesquisa completa do STJ. Quando não
+há arquivo elegível, o status é `NO_COVERAGE`, distinto de
+`SUCCESS_EMPTY` após leitura válida.
+
+O catálogo de setembro/2026 confirmou lacunas e tamanhos desiguais:
+`20260630.json` da Quarta e Terceira Turmas excedia 8 MB, e a
+Segunda Turma não listava arquivo de junho. Nenhum desses arquivos foi
+baixado para vencer o limite. O teste real limitado com
+`responsabilidade civil dano moral` observou:
+
+| Cenário | Planejados/processados | Bytes transferidos¹ | Tempo | Resultados | Meses efetivos |
+| --- | ---: | ---: | ---: | ---: | --- |
+| A · Quarta Turma, agosto | 1/1 | 4.910.241 | 5,98 s | 12 | 202608 |
+| B · Terceira + Quarta, agosto | 2/2 | 7.726.242 | 2,61 s | 21 | 202608 |
+| C · todos, agosto | 6/6 | 9.834.292 | 4,53 s | 21 | 202608 |
+| D · Quarta, junho a agosto | 2/2 | 8.912.396 | 3,86 s | 30 | 202608, 202607 |
+| E · todos, junho a agosto | 6/3 | 11.728.397 | 3,68 s | 30 | 202608, 202607 |
+
+¹ Inclui metadados do catálogo. No cenário E, `max_results=30`
+interrompeu a leitura após três recursos; junho foi planejado, mas não
+processado. Descartes de metadados históricos fora do período não
+correspondem a downloads. Os tempos desta rodada ficaram abaixo da meta
+preferencial de 15 s, mas a execução anterior de seis arquivos levou
+**27,2 s**; rede, cache e disponibilidade do CKAN variam. A meta não é
+garantia.
+
+O teste opt-in `NEXO_STJ_PLANNER_LIVE_TEST=1` cobriu os cinco cenários
+e também a Terceira Turma isolada, confirmando o ID `1460095` no
+[JSON oficial](https://dadosabertos.web.stj.jus.br/dataset/74a99dea-a197-4d73-a169-d8c8f8f0b175/resource/fef2eb32-c4b6-4c6c-951d-cdc4ed84e01d/download/20260831.json).
+Uma requisição real federada de `POST /v1/search` retornou HTTP 200,
+`SUCCESS_WITH_RESULTS` para STJ e TRF4, com 21 e 30 decisões
+respectivamente. Os filtros STJ não alteraram o TRF4. Typecheck e build
+confirmaram o frontend; a validação visual/E2E por Browser Use foi
+bloqueada pela política de URL da ferramenta ao retomar a guia local.
+Não foi tentada outra superfície de navegador para contornar o bloqueio.
+
 ## Falcão — investigação inicial da nova missão
 
 Em 2026-09-27, a branch `feat/falcao-adapter` foi criada a partir do commit

@@ -29,9 +29,9 @@ npm --prefix frontend run typecheck
 npm --prefix frontend run build
 ```
 
-Smoke por HTTP: `GET /health`, `GET /v1/capabilities`, `POST /v1/cases`, `GET /v1/cases/{id}` e `POST /v1/search`. Para testar a fonte STJ, envie `{"query":"responsabilidade civil dano moral","sources":["STJ"]}`. O resultado cobre apenas o JSON mensal mais recente dos espelhos da Quarta Turma; a fonte pode retornar estados explícitos de falha sem derrubar a aplicação. A UI explica a falta de `OPENAI_API_KEY` no Assessor Cível.
+Smoke por HTTP: `GET /health`, `GET /v1/capabilities` e `POST /v1/search`. Para testar o STJ sem filtros, envie `{"query":"responsabilidade civil dano moral","sources":["STJ"]}`: o planner seleciona arquivos do mês de publicação mais recente dentro dos tetos e informa os órgãos realmente consultados. `GET /v1/stj/court-bodies` devolve os órgãos presentes no catálogo oficial atual. Para período e órgãos explícitos, envie `{"query":"responsabilidade civil dano moral","sources":["STJ"],"stj":{"date_from":"2026-08-01","date_to":"2026-08-31","court_bodies":["Quarta Turma","Terceira Turma"]}}`. A UI explica a falta de `OPENAI_API_KEY` no Assessor Cível.
 
-Para o TRF4, envie `{"query":"responsabilidade civil dano moral","sources":["TRF4"]}`. A busca cobre somente a primeira página de acórdãos do TRF4 na pesquisa pública de ementas. Use `"sources":["STJ","TRF4"]` para uma consulta federada; a falha de uma fonte não elimina a resposta da outra. Teste real opcional no PowerShell:
+Para o TRF4, envie `{"query":"responsabilidade civil dano moral","sources":["TRF4"]}`. A busca cobre até três páginas e 30 acórdãos do TRF4 na pesquisa pública de ementas. Use `"sources":["STJ","TRF4"]` para uma consulta federada; filtros no objeto `stj` não alteram o TRF4. A falha de uma fonte não elimina a resposta da outra. Teste real opcional no PowerShell:
 
 ```powershell
 $env:NEXO_TRF4_LIVE_TEST='1'
