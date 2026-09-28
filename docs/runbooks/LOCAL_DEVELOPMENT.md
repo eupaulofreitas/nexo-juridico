@@ -49,4 +49,12 @@ Remove-Item Env:NEXO_TJSP_LIVE_TEST
 
 O comando de instalação do backend também instala ReportLab para gerar PDFs STJ em memória; `pypdf` é dependência apenas de desenvolvimento para verificar texto e páginas nos testes. Após uma pesquisa STJ com resultados, cada decisão exportável traz `export_id`. `GET /v1/decisions/{export_id}/pdf` baixa um PDF derivado do Nexo; o token expira em 20 minutos ou ao reiniciar o backend. O JSON oficial permanece no link de proveniência. Não há DOCX nem armazenamento de decisões ou PDFs. Teste real opcional: defina `$env:NEXO_STJ_PDF_LIVE_TEST='1'`, execute `.\.venv\Scripts\python.exe -m pytest tests/test_pdf_export.py::test_live_official_stj_result_exports_pdf -q` e remova a variável de ambiente.
 
+Consulta processual TJMG: `POST /v1/processes/query` com `{"process_number":"5006259-17.2015.8.13.0145"}`. O endpoint valida CNJ `8.13` antes de consultar o portal, não grava resultados e retorna status/cobertura. A tela **Consulta Processual** fica separada da jurisprudência. Teste real limitado e opt-in:
+
+```powershell
+$env:NEXO_TJMG_PROCESS_LIVE_TEST='1'
+.\.venv\Scripts\python.exe -m pytest tests/test_tjmg_process.py::test_live_official_public_process -q
+Remove-Item Env:NEXO_TJMG_PROCESS_LIVE_TEST
+```
+
 Portas locais: 8765 para backend, 5173 para frontend. Não mude `--host` para endereço público sem autorização e desenho de autenticação.

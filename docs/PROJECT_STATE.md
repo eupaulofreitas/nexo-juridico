@@ -2,6 +2,14 @@
 
 Data inicial: 2026-09-27
 
+## TJMG — consulta processual pública em feature branch
+
+Em `feat/tjmg-process-query`, a Consulta Processual Unificada oficial foi validada em navegador e HTTP direto, sem login, cookie prévio ou desafio, para CNJ público com três registros (dois SIAP e um PJE) e movimentações. O serviço JSON público usado pelo portal foi classificado **A — OFICIAL_ESTRUTURADO** para a consulta unificada; não foi encontrada API externa documentada com garantia de estabilidade. Eproc e PJe-TR anunciados pelo portal não tiveram amostras individuais validadas. A investigação de **jurisprudência** TJMG permanece **D — BLOQUEADO_POR_PROTEÇÃO**, sem CourtAdapter.
+
+`ProcessQueryService`, `TJMGUnifiedProcessAdapter`, `POST /v1/processes/query` e a tela **Consulta Processual** foram adicionados fora do `SearchOrchestrator`. CNJ inválido não faz HTTP. A consulta preserva registros de sistemas diferentes, omite registros marcados como segredo, limita a 5 registros e 20 movimentações por registro e indica cobertura parcial. Resultados não são gravados no SQLite. Um caso com número pode abrir a tela com o CNJ preenchido. Evidências, protocolo e limites em `docs/PROCESS_SOURCES.md`.
+
+Validação nesta branch em 28/09/2026: Ruff passou; pytest completo teve **74 aprovados, 7 opt-in ignorados**; teste real opt-in TJMG passou; typecheck e build Vite passaram. Smoke HTTP: `/health` e `/v1/capabilities` responderam, CNJ inválido deu `INVALID_QUERY`, CNJ público deu `SUCCESS_WITH_RESULTS` com três registros SIAP/PJE e cobertura parcial, e um CNJ válido sem registro deu `PROCESS_NOT_FOUND`; o frontend respondeu HTTP 200. A ferramenta de navegador bloqueou o localhost por política própria, então a inspeção visual da tela ficou pendente para execução manual. O aviso de depreciação do `fastapi.testclient`/Starlette permanece em dependência existente.
+
 ## TJMG — investigação concluída sem adapter
 
 Na branch `feat/tjmg-adapter`, criada de `main` em `040f5276bda2209c2bc2c8926a9519e7c39a2354`, o formulário oficial atual de jurisprudência do TJMG respondeu HTTP 200 e expôs pesquisa por palavras. O JavaScript oficial consulta a necessidade de CAPTCHA antes do envio e, quando exigido, abre página com imagem numérica e validação DWR. A referência histórica local usa OCR para superar essa etapa; ela não foi executada nem incorporada. Não foi identificada API pública documentada nem outro contrato de busca de acórdãos legitimamente consumível. Uma URL oficial de inteiro teor conhecida respondeu como PDF, mas não oferece descoberta de resultados. O planejamento do TJMG fixa para dezembro de 2026 uma meta de disponibilização de acórdãos em dados abertos, sem comprovar que o serviço já existe.

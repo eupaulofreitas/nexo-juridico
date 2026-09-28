@@ -12,6 +12,7 @@ Application Services (backend/nexo/application.py)
     ├─ CaseService → CaseRepository → SQLiteStore
     ├─ AdvisorService → AIProvider → OpenAIProvider
     ├─ SearchOrchestrator → CourtAdapter → STJAdapter / TRF4Adapter / TJSPAdapter
+    ├─ ProcessQueryService → ProcessQueryAdapter → TJMGUnifiedProcessAdapter
     └─ DecisionPdfExporter → EphemeralDecisionStore → PDF renderer (ReportLab)
                     ↑
 Domain (backend/nexo/domain.py)
@@ -28,12 +29,15 @@ Domain (backend/nexo/domain.py)
 - `CourtDecision`: campos opcionais para identificador oficial, processo, classe, tribunal, órgão, relator, datas, tipo, resumo, URLs e token efêmero de exportação, além de fonte, caráter oficial, momento e consulta.
 - `SearchResult`: decisões transitórias e status individuais por fonte. O status do STJ pode incluir `SearchCoverage` com órgãos, meses, recursos, exclusões, bytes e tempo.
 - `CourtAdapter` e `AIProvider`: interfaces da aplicação; domínio sem FastAPI, SDK OpenAI ou tribunal específico.
+- `ProcessQueryResult`, `PublicProcess`, `ProcessMovement` e `ProcessCoverage`: contrato processual distinto de `CourtDecision`; `ProcessQueryAdapter` fica atrás do serviço de aplicação.
 
 ## Persistência e pesquisa
 
 SQLite guarda somente casos e mensagens. Não há tabela de decisões, cache persistente, embeddings nem corpus. Busca é limitada a duas fontes simultâneas por instância e consulta de 2 a 300 caracteres. O STJ consulta o catálogo CKAN oficial; `STJResourceCatalog` valida metadados, e `STJResourcePlanner` seleciona arquivos sem executar HTTP ou parsing. A janela padrão é o último mês publicado; filtros de data permitem até 3 meses de recursos e incluem, quando disponível, um mês posterior como candidato a publicação tardia. O adapter aplica o filtro jurídico por data de julgamento, com publicação como fallback, e informa registros textualmente coincidentes sem data válida que foram omitidos. Tetos: 6 recursos, 8 MB por recurso, 20 MB agregados, 30 resultados e 45 segundos globais. O catálogo solicita até 10 conjuntos e tem teto de 1 MB. Recursos são processados em memória, com deduplicação por ID e cobertura efetiva na resposta. TRF4 e TJSP usam formulários públicos do eproc, POSTs de pesquisa de ementas e até dois POSTs de paginação, com timeout de 20 segundos por request, 45 segundos globais, até 3 páginas e 30 resultados por fonte. Uma falha individual produz status sem derrubar outras fontes. Respostas externas são texto não confiável; os adapters validam origem e formato, não executam código retornado nem contornam verificação.
 
 ## Segurança e execução
+
+A consulta processual TJMG valida CNJ antes do HTTP, usa o JSON público do portal unificado, preserva múltiplos registros por número e informa cobertura parcial. Cada chamada lê até 5 registros e até 20 movimentações por registro, sem persistir resultados. REST e futuros transportes usam `ProcessQueryService`; `SearchOrchestrator` continua exclusivo da jurisprudência. Detalhes da fonte e das limitações estão em `docs/PROCESS_SOURCES.md`.
 
 Na pesquisa STJ, o adapter extrai campos complementares apenas dos registros oficiais que passaram pelos filtros e registra um snapshot validado em `EphemeralDecisionStore`. O `CourtDecision` expõe somente um token opaco, sem anexar os campos específicos do STJ ao domínio geral. O serviço `DecisionPdfExporter` resolve esse token e chama o renderer ReportLab; `GET /v1/decisions/{export_id}/pdf` não aceita texto, URL, caminho nem nome de arquivo do cliente. O registro é local ao processo, limitado a 100 decisões, 100 mil caracteres por decisão e 2 milhões no total, com TTL de 20 minutos. Reiniciar o backend invalida os tokens; processos múltiplos não compartilham o registro. O PDF é criado em memória, sem corpus ou cache em disco.
 

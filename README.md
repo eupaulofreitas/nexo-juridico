@@ -4,7 +4,8 @@ Primeiro vertical slice local da aplicação pessoal de inteligência jurídica.
 
 ## O que funciona
 
-- UI em português para dashboard, casos, Assessor Cível e pesquisa.
+- UI em português para dashboard, casos, Assessor Cível, pesquisa jurídica e consulta processual.
+- Consulta processual pública do TJMG por CNJ, sob demanda, em serviço separado da jurisprudência; até 5 registros e 20 movimentações por registro, com cobertura explícita.
 - Casos e histórico de conversa em SQLite local.
 - Assessor Cível preparado para a OpenAI Responses API; sem `OPENAI_API_KEY`, mostra `CONFIGURATION_REQUIRED` e o restante continua disponível.
 - Pesquisa sob demanda por `SearchOrchestrator`, com isolamento de falhas e status por fonte.
@@ -42,4 +43,4 @@ npm --prefix frontend run typecheck
 npm --prefix frontend run build
 ```
 
-Veja [desenvolvimento local](docs/runbooks/LOCAL_DEVELOPMENT.md) para operação e [adapters](docs/ADAPTERS.md) para o estado das fontes.
+Veja [desenvolvimento local](docs/runbooks/LOCAL_DEVELOPMENT.md) para operação, [adapters de jurisprudência](docs/ADAPTERS.md) e [consulta processual TJMG](docs/PROCESS_SOURCES.md) para fontes e limites.
