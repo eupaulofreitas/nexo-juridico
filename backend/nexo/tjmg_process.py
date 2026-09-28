@@ -33,13 +33,13 @@ def _strings(value: object) -> tuple[str, ...]:
     return tuple(item.strip() for item in value if item.strip())
 
 
-def _json(response: httpx.Response) -> dict:
-    if len(response.content) > MAX_BYTES or "application/json" not in response.headers.get(
+def _json(response: httpx.Response, content: bytes) -> dict:
+    if "application/json" not in response.headers.get(
         "content-type", ""
     ).lower():
         raise UpstreamChanged
     try:
-        payload = response.json()
+        payload = json.loads(content)
     except (ValueError, UnicodeError) as exc:
         raise UpstreamChanged from exc
     if not isinstance(payload, dict):
@@ -73,16 +73,23 @@ class TJMGUnifiedProcessAdapter:
         self.client = client
 
     async def _post(self, client: httpx.AsyncClient, path: str, body: dict) -> dict:
-        response = await client.post(path, json=body)
-        if response.status_code == 429:
-            raise _Status("RATE_LIMITED")
-        if response.status_code in (401, 403):
-            raise _Status("ANTI_AUTOMATION_CHALLENGE")
-        if response.status_code >= 500:
-            raise _Status("UPSTREAM_UNAVAILABLE")
-        if response.status_code != 200:
-            raise UpstreamChanged
-        return _json(response)
+        async with client.stream("POST", path, json=body) as response:
+            if response.status_code == 429:
+                raise _Status("RATE_LIMITED")
+            if response.status_code in (401, 403):
+                raise _Status("ANTI_AUTOMATION_CHALLENGE")
+            if response.status_code >= 500:
+                raise _Status("UPSTREAM_UNAVAILABLE")
+            if response.status_code != 200:
+                raise UpstreamChanged
+            if "application/json" not in response.headers.get("content-type", "").lower():
+                raise UpstreamChanged
+            content = bytearray()
+            async for chunk in response.aiter_bytes():
+                content.extend(chunk)
+                if len(content) > MAX_BYTES:
+                    raise UpstreamChanged
+            return _json(response, bytes(content))
 
     async def query(self, process_number: str) -> ProcessQueryResult:
         try:

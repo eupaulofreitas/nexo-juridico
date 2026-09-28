@@ -114,6 +114,8 @@ def test_not_found_and_restricted():
 @pytest.mark.parametrize("upstream,expected", [
     (httpx.Response(200, text="<html>changed</html>"), "UPSTREAM_CHANGED"),
     (httpx.Response(200, json={"unexpected": []}), "UPSTREAM_CHANGED"),
+    (httpx.Response(200, headers={"Content-Type": "application/json"},
+                    content=b" " * 1_000_001), "UPSTREAM_CHANGED"),
     (httpx.Response(429), "RATE_LIMITED"),
     (httpx.Response(403, text="challenge"), "ANTI_AUTOMATION_CHALLENGE"),
     (httpx.Response(503), "UPSTREAM_UNAVAILABLE"),
