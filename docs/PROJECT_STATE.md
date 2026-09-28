@@ -2,6 +2,18 @@
 
 Data inicial: 2026-09-27
 
+## Validação manual da pesquisa STJ anterior
+
+O usuário concluiu o E2E manual na UI local: pesquisa STJ isolada por `responsabilidade civil dano moral`, período 01/08/2026–31/08/2026 e Terceira Turma retornou nove resultados, incluiu o ID oficial `1460095`, os metadados e a mensagem de cobertura parcial. A busca federada com os mesmos filtros retornou 38 resultados (nove STJ, 29 TRF4), fontes separadas e proveniência preservada; os filtros STJ não alteraram o TRF4. A missão anterior fica classificada como **SUCCESS**. A tradução futura de códigos técnicos de cobertura em mensagens amigáveis permanece fora do escopo da exportação PDF.
+
+## Exportação PDF de decisões STJ
+
+Na branch `feat/stj-pdf-export`, os cards STJ receberam ação principal de download de PDF derivado e ação secundária para o JSON oficial. `DecisionPdfExporter` usa snapshots oficiais efêmeros mantidos em memória pelo backend, com token opaco, TTL de 20 minutos, até 100 itens, 100 mil caracteres por item e 2 milhões no total. ReportLab gera o arquivo A4 sob demanda; `pypdf` é usado somente nos testes. O PDF contém aviso explícito de que não é cópia oficial do inteiro teor. Não há DOCX, banco de PDFs nem corpus local. A busca STJ, o planner e as ações de inteiro teor/consulta processual do TRF4 não foram modificados.
+
+Um teste real opt-in retornou o registro oficial STJ `1460095` e gerou PDF pela API. O arquivo tinha duas páginas A4 na inspeção local, com aviso, processo, relator, ementa, decisão e proveniência legíveis. No navegador local, a busca STJ exibiu nove resultados, as duas ações esperadas no card e o botão iniciou `GET` do PDF com HTTP 200; no Chrome, o arquivo foi salvo com o nome previsto e extraído programaticamente com aviso e ID. O link oficial continua direcionando ao JSON mensal. Tokens deixam de funcionar após expiração, reinício ou troca de worker; nesses casos a pessoa deve refazer a pesquisa.
+
+Validação final: Ruff passou; pytest teve 51 testes aprovados e cinco opt-in ignorados; teste real opt-in do PDF STJ e regressão real opt-in do TRF4 passaram; typecheck, build Vite e `git diff --check` passaram. Houve um ajuste no teste de extração de texto para tolerar quebras de linha legítimas do PDF. Permanece um aviso de depreciação emitido por `fastapi.testclient`/Starlette. O navegador de automação não anunciou o evento de download, mas o arquivo efetivamente apareceu em Downloads no Chrome e seu conteúdo foi verificado. Nenhuma mudança na lógica de busca ou no planner foi necessária.
+
 ## Estado
 
 PRIMEIRO VERTICAL SLICE LOCAL IMPLEMENTADO; STJ FUNCIONAL COM COBERTURA PARCIAL VIA DADOS ABERTOS.

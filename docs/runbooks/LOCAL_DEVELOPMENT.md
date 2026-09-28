@@ -39,4 +39,6 @@ $env:NEXO_TRF4_LIVE_TEST='1'
 Remove-Item Env:NEXO_TRF4_LIVE_TEST
 ```
 
+O comando de instalação do backend também instala ReportLab para gerar PDFs STJ em memória; `pypdf` é dependência apenas de desenvolvimento para verificar texto e páginas nos testes. Após uma pesquisa STJ com resultados, cada decisão exportável traz `export_id`. `GET /v1/decisions/{export_id}/pdf` baixa um PDF derivado do Nexo; o token expira em 20 minutos ou ao reiniciar o backend. O JSON oficial permanece no link de proveniência. Não há DOCX nem armazenamento de decisões ou PDFs. Teste real opcional: defina `$env:NEXO_STJ_PDF_LIVE_TEST='1'`, execute `.\.venv\Scripts\python.exe -m pytest tests/test_pdf_export.py::test_live_official_stj_result_exports_pdf -q` e remova a variável de ambiente.
+
 Portas locais: 8765 para backend, 5173 para frontend. Não mude `--host` para endereço público sem autorização e desenho de autenticação.

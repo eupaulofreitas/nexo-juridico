@@ -9,6 +9,7 @@ Primeiro vertical slice local da aplicação pessoal de inteligência jurídica.
 - Assessor Cível preparado para a OpenAI Responses API; sem `OPENAI_API_KEY`, mostra `CONFIGURATION_REQUIRED` e o restante continua disponível.
 - Pesquisa sob demanda por `SearchOrchestrator`, com isolamento de falhas e status por fonte.
 - Adapter STJ sobre dados abertos oficiais: catálogo CKAN, filtros opcionais de órgão e intervalo de julgamento, e planejamento limitado de arquivos mensais. Sem período, consulta somente o mês de arquivo mais recente. A resposta informa a cobertura efetiva; o SCON continua protegido por desafio anti-automação.
+- Resultados STJ permitem baixar, sob demanda, um PDF de informações produzido pelo Nexo e consultar separadamente o JSON oficial de origem. O PDF não é inteiro teor nem documento oficial do tribunal; a exportação expira em 20 minutos e não é persistida. Não há exportação DOCX.
 - Adapter TRF4 funcional sobre a pesquisa pública de jurisprudência do eproc: até 3 páginas e 30 acórdãos do TRF4 pesquisados na ementa, com link oficial de inteiro teor quando fornecido pelo portal, sem corpus local.
 - REST API e fachada para futuro transporte MCP compartilham os mesmos serviços de aplicação.
 
