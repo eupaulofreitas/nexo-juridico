@@ -5,6 +5,7 @@ from typing import Annotated
 import httpx
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
 from pydantic import BaseModel, Field, StringConstraints
 
 from .application import CourtAdapter
@@ -161,6 +162,18 @@ def create_app(
         ) if body.stj else None
         query = CourtSearchQuery(body.query, tuple(body.sources), stj)
         return asdict(await search.search(query))
+
+    @app.get("/v1/decisions/{export_id}/pdf")
+    def decision_pdf(export_id: str):
+        exported = services.pdf_exporter.export(export_id)
+        if exported is None:
+            raise HTTPException(404, "Exportação indisponível ou expirada. Faça a pesquisa novamente.")
+        content, filename = exported
+        return Response(
+            content, media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"',
+                     "Cache-Control": "no-store"},
+        )
 
     return app
 

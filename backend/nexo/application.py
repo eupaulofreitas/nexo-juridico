@@ -1,14 +1,22 @@
 import asyncio
-from dataclasses import replace
+import re
+import secrets
+import threading
+import time
+import unicodedata
+from collections import OrderedDict
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
+from urllib.parse import urlparse
 from uuid import uuid4
 
 from .domain import (
     Case,
     Conversation,
     ConversationMessage,
+    CourtDecision,
     CourtSearchQuery,
     LegalAdvisor,
     SearchResult,
@@ -44,6 +52,96 @@ class CourtAdapter(Protocol):
     source: str
 
     async def search(self, query: CourtSearchQuery) -> SearchResult: ...
+
+
+@dataclass(frozen=True)
+class DecisionExportSnapshot:
+    decision: CourtDecision
+    details: dict[str, str]
+
+
+class DecisionPdfRenderer(Protocol):
+    def render(self, snapshot: DecisionExportSnapshot, generated_at: str) -> bytes: ...
+
+
+class DecisionExportRegistry(Protocol):
+    def put(self, decision: CourtDecision, details: dict[str, str]) -> str | None: ...
+
+
+class EphemeralDecisionStore:
+    """Bounded, process-local snapshots of matched official STJ decisions."""
+
+    def __init__(self, ttl_seconds: int = 1200, max_items: int = 100,
+                 max_chars: int = 2_000_000, max_item_chars: int = 100_000):
+        self.ttl_seconds = ttl_seconds
+        self.max_items = max_items
+        self.max_chars = max_chars
+        self.max_item_chars = max_item_chars
+        self._items: OrderedDict[str, tuple[float, DecisionExportSnapshot, int]] = OrderedDict()
+        self._chars = 0
+        self._lock = threading.Lock()
+
+    def _prune(self, now: float) -> None:
+        for token, (expires, _, size) in list(self._items.items()):
+            if expires <= now:
+                del self._items[token]
+                self._chars -= size
+
+    def put(self, decision: CourtDecision, details: dict[str, str]) -> str | None:
+        parsed = urlparse(decision.official_url or "")
+        if (decision.source != "STJ" or not decision.official or not decision.official_identifier
+                or parsed.scheme != "https" or parsed.netloc != "dadosabertos.web.stj.jus.br"
+                or not parsed.path.startswith("/dataset/") or "/resource/" not in parsed.path
+                or not parsed.path.endswith(".json") or parsed.query or parsed.fragment):
+            return None
+        size = sum(len(value) for value in details.values()) + sum(
+            len(value) for value in vars(decision).values() if isinstance(value, str)
+        )
+        if size > self.max_item_chars or size > self.max_chars:
+            return None
+        token = secrets.token_urlsafe(18)
+        snapshot = DecisionExportSnapshot(replace(decision, export_id=None), details.copy())
+        with self._lock:
+            self._prune(time.monotonic())
+            while self._items and (len(self._items) >= self.max_items
+                                   or self._chars + size > self.max_chars):
+                _, (_, _, removed_size) = self._items.popitem(last=False)
+                self._chars -= removed_size
+            self._items[token] = (time.monotonic() + self.ttl_seconds, snapshot, size)
+            self._chars += size
+        return token
+
+    def get(self, token: str) -> DecisionExportSnapshot | None:
+        with self._lock:
+            self._prune(time.monotonic())
+            item = self._items.get(token)
+            return item[1] if item else None
+
+
+class DecisionPdfExporter:
+    def __init__(self, store: EphemeralDecisionStore, renderer: DecisionPdfRenderer):
+        self.store = store
+        self.renderer = renderer
+
+    @staticmethod
+    def _filename(snapshot: DecisionExportSnapshot) -> str:
+        decision = snapshot.decision
+        class_name = snapshot.details.get("siglaClasse") or decision.case_class or "Decisao"
+        parts = ("STJ", class_name, decision.process_number or "processo",
+                 decision.official_identifier or "id")
+        cleaned = []
+        for part in parts:
+            ascii_text = unicodedata.normalize("NFKD", part).encode("ascii", "ignore").decode()
+            cleaned.append(re.sub(r"[^A-Za-z0-9]+", "_", ascii_text).strip("_")[:40] or "item")
+        return "_".join(cleaned) + ".pdf"
+
+    def export(self, token: str) -> tuple[bytes, str] | None:
+        if not re.fullmatch(r"[A-Za-z0-9_-]{24}", token):
+            return None
+        snapshot = self.store.get(token)
+        if snapshot is None:
+            return None
+        return self.renderer.render(snapshot, utc_now()), self._filename(snapshot)
 
 
 class CaseService:

@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 
 import httpx
 
-from .application import utc_now
+from .application import DecisionExportRegistry, utc_now
 from .domain import (
     CourtDecision,
     CourtSearchQuery,
@@ -97,10 +97,12 @@ class STJAdapter:
         self, *, organs: tuple[str, ...] | None = None, max_resources: int = 6,
         max_resource_bytes: int = 8_000_000, max_total_bytes: int = 20_000_000,
         max_results: int = 30, global_timeout: float = 45.0, max_months: int = 3,
+        export_store: DecisionExportRegistry | None = None,
     ) -> None:
         if min(max_resources, max_resource_bytes, max_total_bytes, max_results, max_months) <= 0 or global_timeout <= 0:
             raise ValueError("STJ limits must be positive")
         self.organs = organs
+        self.export_store = export_store
         self.ceilings = STJLimits(max_resources, max_resource_bytes, max_total_bytes,
                                   max_results, global_timeout, max_months)
         self.planner = STJResourcePlanner(
@@ -222,6 +224,12 @@ class STJAdapter:
                                         or filters.date_to and legal_date > filters.date_to):
                                     continue
                             seen.add(key)
+                            if self.export_store is not None:
+                                token = self.export_store.put(
+                                    decision, self._export_details(record)
+                                )
+                                if token:
+                                    decision = replace(decision, export_id=token)
                             decisions.append(decision)
                             if len(decisions) >= plan.limits.max_results:
                                 break
@@ -346,6 +354,31 @@ class STJAdapter:
         if value is None or isinstance(value, bool) or not isinstance(value, (str, int)):
             return None
         return str(value).strip() or None
+
+    @staticmethod
+    def _export_details(record: dict) -> dict[str, str]:
+        fields = (
+            "numeroRegistro", "siglaClasse", "descricaoClasse", "decisao",
+            "jurisprudenciaCitada", "notas", "informacoesComplementares",
+            "teseJuridica", "tema", "referenciasLegislativas", "acordaosSimilares",
+        )
+        details = {}
+        for field in fields:
+            value = record.get(field)
+            if isinstance(value, str):
+                text = value.strip()
+            elif isinstance(value, (int, float)) and not isinstance(value, bool):
+                text = str(value)
+            elif isinstance(value, list):
+                text = "\n".join(
+                    json.dumps(item, ensure_ascii=False) if isinstance(item, dict) else str(item)
+                    for item in value if isinstance(item, (str, int, dict))
+                )
+            else:
+                continue
+            if text:
+                details[field] = text
+        return details
 
     @classmethod
     def _decision(

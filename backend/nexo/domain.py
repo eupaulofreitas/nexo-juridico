@@ -100,6 +100,7 @@ class CourtDecision:
     summary: str | None = None
     full_text_url: str | None = None
     process_url: str | None = None
+    export_id: str | None = None
 
 
 class SearchStatus(StrEnum):
