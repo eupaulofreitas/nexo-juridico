@@ -12,6 +12,7 @@ Application Services (backend/nexo/application.py)
     ├─ CaseService → CaseRepository → SQLiteStore
     ├─ AdvisorService → AIProvider → OpenAIProvider
     ├─ SearchOrchestrator → CourtAdapter → STJAdapter / TRF4Adapter / TJSPAdapter
+    ├─ CaseProcessRefreshService → ProcessSourceRouter → ProcessQueryService
     ├─ ProcessQueryService → ProcessQueryAdapter → TJMGUnifiedProcessAdapter
     └─ DecisionPdfExporter → EphemeralDecisionStore → PDF renderer (ReportLab)
                     ↑
@@ -37,7 +38,7 @@ SQLite guarda somente casos e mensagens. Não há tabela de decisões, cache per
 
 ## Segurança e execução
 
-A consulta processual TJMG valida CNJ antes do HTTP, usa o JSON público do portal unificado, preserva múltiplos registros por número e informa cobertura parcial. Cada chamada lê até 5 registros e até 20 movimentações por registro, sem persistir resultados. REST e futuros transportes usam `ProcessQueryService`; `SearchOrchestrator` continua exclusivo da jurisprudência. Detalhes da fonte e das limitações estão em `docs/PROCESS_SOURCES.md`.
+A consulta processual TJMG valida CNJ antes do HTTP, usa o JSON público do portal unificado, preserva múltiplos registros por número e informa cobertura parcial. Cada chamada lê até 5 registros e até 20 movimentações por registro, sem persistir resultados. O Case Workspace solicita a atualização manual por `POST /v1/cases/{case_id}/refresh-process-data`; `CaseProcessRefreshService` lê o número salvo no caso e `ProcessSourceRouter` usa o segmento CNJ `8.13` para delegar ao mesmo `ProcessQueryService` da consulta avulsa. Número inválido ou de outro tribunal não chama o adapter TJMG. O resultado fica somente no estado da página; não há polling, snapshot ou migration. REST e futuros transportes reutilizam os serviços de aplicação; `SearchOrchestrator` continua exclusivo da jurisprudência. Detalhes da fonte e das limitações estão em `docs/PROCESS_SOURCES.md`.
 
 Na pesquisa STJ, o adapter extrai campos complementares apenas dos registros oficiais que passaram pelos filtros e registra um snapshot validado em `EphemeralDecisionStore`. O `CourtDecision` expõe somente um token opaco, sem anexar os campos específicos do STJ ao domínio geral. O serviço `DecisionPdfExporter` resolve esse token e chama o renderer ReportLab; `GET /v1/decisions/{export_id}/pdf` não aceita texto, URL, caminho nem nome de arquivo do cliente. O registro é local ao processo, limitado a 100 decisões, 100 mil caracteres por decisão e 2 milhões no total, com TTL de 20 minutos. Reiniciar o backend invalida os tokens; processos múltiplos não compartilham o registro. O PDF é criado em memória, sem corpus ou cache em disco.
 

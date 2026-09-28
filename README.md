@@ -5,7 +5,7 @@ Primeiro vertical slice local da aplicação pessoal de inteligência jurídica.
 ## O que funciona
 
 - UI em português para dashboard, casos, Assessor Cível, pesquisa jurídica e consulta processual.
-- Consulta processual pública do TJMG por CNJ, sob demanda, em serviço separado da jurisprudência; até 5 registros e 20 movimentações por registro, com cobertura explícita.
+- Consulta processual pública do TJMG por CNJ, sob demanda, na tela própria e no Case Workspace pela ação manual **Atualizar dados oficiais**; até 5 registros e 20 movimentações por registro, com cobertura explícita. Resultados são exibidos sem armazenamento.
 - Casos e histórico de conversa em SQLite local.
 - Assessor Cível preparado para a OpenAI Responses API; sem `OPENAI_API_KEY`, mostra `CONFIGURATION_REQUIRED` e o restante continua disponível.
 - Pesquisa sob demanda por `SearchOrchestrator`, com isolamento de falhas e status por fonte.

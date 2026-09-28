@@ -26,6 +26,7 @@ Abra `http://127.0.0.1:5173/`. O Vite encaminha `/health` e `/v1` para o FastAPI
 .\.venv\Scripts\ruff.exe check backend tests
 .\.venv\Scripts\python.exe -m pytest tests -q
 npm --prefix frontend run typecheck
+npm --prefix frontend run test:presentation
 npm --prefix frontend run build
 ```
 
@@ -50,6 +51,8 @@ Remove-Item Env:NEXO_TJSP_LIVE_TEST
 O comando de instalação do backend também instala ReportLab para gerar PDFs STJ em memória; `pypdf` é dependência apenas de desenvolvimento para verificar texto e páginas nos testes. Após uma pesquisa STJ com resultados, cada decisão exportável traz `export_id`. `GET /v1/decisions/{export_id}/pdf` baixa um PDF derivado do Nexo; o token expira em 20 minutos ou ao reiniciar o backend. O JSON oficial permanece no link de proveniência. Não há DOCX nem armazenamento de decisões ou PDFs. Teste real opcional: defina `$env:NEXO_STJ_PDF_LIVE_TEST='1'`, execute `.\.venv\Scripts\python.exe -m pytest tests/test_pdf_export.py::test_live_official_stj_result_exports_pdf -q` e remova a variável de ambiente.
 
 Consulta processual TJMG: `POST /v1/processes/query` com `{"process_number":"5006259-17.2015.8.13.0145"}`. O endpoint valida CNJ `8.13` antes de consultar o portal, não grava resultados e retorna status/cobertura. A tela **Consulta Processual** fica separada da jurisprudência. Teste real limitado e opt-in:
+
+No **Case Workspace**, abra um caso com esse número e use **Atualizar dados oficiais**. O backend lê o número salvo e consulta `POST /v1/cases/{case_id}/refresh-process-data` com o mesmo serviço; nada é gravado no caso. Esperam-se três registros públicos na amostra atual (dois SIAP e um PJe), cada um com movimentos e link próprio, além do aviso de cobertura parcial. Confirme no portal antes de tomar decisões: registros e disponibilidade podem mudar. Caso sem número não oferece a ação; CNJ inválido ou de outro tribunal não é enviado ao TJMG.
 
 ```powershell
 $env:NEXO_TJMG_PROCESS_LIVE_TEST='1'
