@@ -8,6 +8,7 @@ __pycache__/
 *.egg-info/
 *.tsbuildinfo
 node_modules/
+frontend/.vite/
 dist/
 build/
 coverage/

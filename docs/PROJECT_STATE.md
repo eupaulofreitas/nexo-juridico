@@ -2,6 +2,10 @@
 
 Data inicial: 2026-09-27
 
+## Checkpoint de consolidação local
+
+Em 2026-09-27, `main` local foi avançada por fast-forward de `af4769b` até `ef7d323`, preservando a linhagem integral das seis branches de funcionalidade. A base canônica local agora contém STJ, TRF4, busca federada, filtros e planner do STJ e exportação PDF derivada do STJ. Ruff, 51 testes locais, typecheck, build e três testes reais opt-in (STJ, PDF STJ e TRF4) passaram antes da consolidação. As branches antigas foram mantidas. Não há remoto `origin`, upstream, push, deploy ou corpus jurisprudencial persistente. A próxima fase planejada é configurar com segurança o remoto GitHub e só depois expandir os adapters.
+
 ## Validação manual da pesquisa STJ anterior
 
 O usuário concluiu o E2E manual na UI local: pesquisa STJ isolada por `responsabilidade civil dano moral`, período 01/08/2026–31/08/2026 e Terceira Turma retornou nove resultados, incluiu o ID oficial `1460095`, os metadados e a mensagem de cobertura parcial. A busca federada com os mesmos filtros retornou 38 resultados (nove STJ, 29 TRF4), fontes separadas e proveniência preservada; os filtros STJ não alteraram o TRF4. A missão anterior fica classificada como **SUCCESS**. A tradução futura de códigos técnicos de cobertura em mensagens amigáveis permanece fora do escopo da exportação PDF.
@@ -16,7 +20,7 @@ Validação final: Ruff passou; pytest teve 51 testes aprovados e cinco opt-in i
 
 ## Estado
 
-PRIMEIRO VERTICAL SLICE LOCAL IMPLEMENTADO; STJ FUNCIONAL COM COBERTURA PARCIAL VIA DADOS ABERTOS.
+BASE LOCAL CONSOLIDADA EM `main`; STJ E TRF4 FUNCIONAIS, COM COBERTURA PARCIAL EXPLÍCITA, E PDF DERIVADO DO STJ SOB DEMANDA.
 
 ## Adapter federal de 2026-09-27
 
@@ -60,7 +64,7 @@ no workspace. A instrução de modelo em `START_HERE.md` é anterior à polític
 escalonamento fornecida para esta missão.
 
 O Git foi inicializado com `main`, a documentação recuperada foi preservada no
-commit `af4769b` e a branch de trabalho é `feat/initial-vertical-slice`.
+commit `af4769b` e a branch de trabalho naquela etapa era `feat/initial-vertical-slice`.
 Após autorização para GPT-6 Sol + Alto, foram implementados backend FastAPI,
 domínio, serviços de aplicação, SQLite operacional, UI React/Vite, Assessor Cível
 com `AIProvider`/`OpenAIProvider`, `SearchOrchestrator`, `STJAdapter` e fachada
