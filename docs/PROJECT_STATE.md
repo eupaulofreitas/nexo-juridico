@@ -2,6 +2,12 @@
 
 Data inicial: 2026-09-27
 
+## TJSP — integração validada na feature branch
+
+Na branch `feat/tjsp-adapter`, criada de `main` em `3342aa253f1acb943df38d4dcd7de049a31b42ae`, a pesquisa oficial atual do eproc TJSP foi classificada **B — OFICIAL_HTML**. Formulário, duas consultas reais distintas, segunda página e inteiro teor HTML individual responderam HTTP 200 sem autenticação ou desafio. O e-SAJ protegido não foi utilizado. `TJSPAdapter` consulta acórdãos de 2º grau na ementa, até 3 páginas e 30 resultados, preserva ID, metadados e URLs oficiais separadas para inteiro teor e processo, e indica cobertura parcial. API e frontend aceitam TJSP isolado ou federado com STJ/TRF4. Evidências e limites em `docs/ADAPTERS.md`.
+
+Validação final em 2026-09-28: Ruff passou; pytest completo teve **61 aprovados, 6 opt-in ignorados** e um aviso de depreciação de Starlette; typecheck e build Vite passaram; `git diff --check` passou. O teste real opt-in do TJSP passou com 12 resultados em duas páginas e inteiro teor HTTP 200. A regressão real TRF4 passou. A regressão real STJ falhou inicialmente por `ReadTimeout` no catálogo remoto, sem mudança local; uma consulta federada da API confirmou STJ funcional e a repetição justificada do teste STJ passou. O teste real do PDF STJ também passou. `GET /health` e `/v1/capabilities` responderam HTTP 200; a API retornou resultados TJSP isolados e `SUCCESS_WITH_RESULTS` para TJSP, STJ e TRF4 na busca federada. No navegador local, TJSP exibiu ementa, cobertura parcial, inteiro teor oficial e processo; STJ exibiu PDF derivado e fonte; TRF4 exibiu inteiro teor e processo. O Vite antigo devolvia HTML para `/health` após o backend ser reiniciado; reiniciar somente o processo local do Vite pelo comando do runbook restabeleceu o proxy. Backend e frontend permaneceram ativos em `127.0.0.1:8765` e `127.0.0.1:5173` ao fim da validação.
+
 ## Estado após o checkpoint GitHub e investigação STF
 
 O checkpoint `checkpoint-2026-09-27` aponta para `e60463ac59856924960eaf01a76e010d359713e9` em `main` e `origin/main`. As seis branches históricas foram confirmadas como ancestrais de `main` e removidas localmente e do `origin`; os parágrafos de consolidação abaixo registram o estado **anterior** à configuração do remoto. A investigação atual foi iniciada em `feat/stf-adapter`, criada a partir desse commit, sem alterar `main`.

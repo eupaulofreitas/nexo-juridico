@@ -39,6 +39,14 @@ $env:NEXO_TRF4_LIVE_TEST='1'
 Remove-Item Env:NEXO_TRF4_LIVE_TEST
 ```
 
+Para o TJSP, envie `{"query":"responsabilidade civil dano moral","sources":["TJSP"]}`. A pesquisa pública do eproc cobre até três páginas e 30 acórdãos de 2º grau por consulta; não inclui todo o acervo do e-SAJ. Combine as fontes em `sources`, por exemplo `{"query":"responsabilidade civil dano moral","sources":["STJ","TRF4","TJSP"]}`. Filtros `stj` não alteram o TJSP. Teste real opcional:
+
+```powershell
+$env:NEXO_TJSP_LIVE_TEST='1'
+.\.venv\Scripts\python.exe -m pytest tests/test_tjsp.py::test_tjsp_live_official_jurisprudence -q
+Remove-Item Env:NEXO_TJSP_LIVE_TEST
+```
+
 O comando de instalação do backend também instala ReportLab para gerar PDFs STJ em memória; `pypdf` é dependência apenas de desenvolvimento para verificar texto e páginas nos testes. Após uma pesquisa STJ com resultados, cada decisão exportável traz `export_id`. `GET /v1/decisions/{export_id}/pdf` baixa um PDF derivado do Nexo; o token expira em 20 minutos ou ao reiniciar o backend. O JSON oficial permanece no link de proveniência. Não há DOCX nem armazenamento de decisões ou PDFs. Teste real opcional: defina `$env:NEXO_STJ_PDF_LIVE_TEST='1'`, execute `.\.venv\Scripts\python.exe -m pytest tests/test_pdf_export.py::test_live_official_stj_result_exports_pdf -q` e remova a variável de ambiente.
 
 Portas locais: 8765 para backend, 5173 para frontend. Não mude `--host` para endereço público sem autorização e desenho de autenticação.
