@@ -23,7 +23,22 @@ export type Coverage = {
 }
 export type SourceStatus = { source: string; status: string; message: string | null; coverage?: Coverage | null }
 export type SearchResult = { decisions: Decision[]; sources: SourceStatus[] }
-export type Capabilities = { sources: string[]; source_details?: Record<string, string>; advisor: string; persistent_jurisprudence: boolean }
+export type Capabilities = { sources: string[]; source_details?: Record<string, string>; process_queries?: Record<string, string>; advisor: string; persistent_jurisprudence: boolean }
+export type ProcessMovement = { date: string | null; description: string; event: string | null; additional_info: string | null }
+export type PublicProcess = {
+  process_number: string; official_identifier: string; official_url: string; source: string;
+  system: string; instance: string | null; case_class: string | null; subjects: string[];
+  district: string | null; judicial_body: string | null; judge: string | null;
+  distribution_date: string | null; phase: string | null; active_parties: string[];
+  passive_parties: string[]; movements: ProcessMovement[]; last_movement_date: string | null;
+  retrieved_at: string
+}
+export type ProcessQueryResult = {
+  process_number: string; source: string; status: string; processes: PublicProcess[];
+  coverage: { reported_total: number | null; returned_count: number; systems: string[];
+    movement_limit_per_process: number; partial: boolean; note: string | null };
+  message: string | null
+}
 export type STJFilters = {
   date_from?: string | null; date_to?: string | null; court_bodies?: string[];
   max_resources?: number; max_total_bytes?: number; global_timeout?: number
@@ -53,6 +68,9 @@ export const api = {
   }),
   search: (query: string, sources: string[], stj?: STJFilters) => request<SearchResult>('/v1/search', {
     method: 'POST', body: JSON.stringify({ query, sources, ...(stj ? { stj } : {}) }),
+  }),
+  queryTJMGProcess: (processNumber: string) => request<ProcessQueryResult>('/v1/processes/query', {
+    method: 'POST', body: JSON.stringify({ process_number: processNumber }),
   }),
   downloadDecisionPdf: async (exportId: string) => {
     if (!/^[A-Za-z0-9_-]{24}$/.test(exportId)) throw new Error('Exportação inválida. Faça a pesquisa novamente.')

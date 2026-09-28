@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { api, type Capabilities, type Case, type Message, type SearchResult } from './api'
+import { api, type Capabilities, type Case, type Message, type SearchResult, type ProcessQueryResult } from './api'
 
-type Page = 'home' | 'cases' | 'advisors' | 'search'
+type Page = 'home' | 'cases' | 'advisors' | 'search' | 'processes'
 const nav: { id: Page; label: string; number: string }[] = [
   { id: 'home', label: 'Início', number: '01' },
   { id: 'cases', label: 'Casos', number: '02' },
   { id: 'advisors', label: 'Assessores', number: '03' },
   { id: 'search', label: 'Pesquisa Jurídica', number: '04' },
+  { id: 'processes', label: 'Consulta Processual', number: '05' },
 ]
 const blank = { title: '', practice_area: 'Cível', client_name: '', process_number: '' }
 const sourceSets: Record<string, string[]> = {
@@ -31,6 +32,8 @@ function statusLabel(status: string) {
     UPSTREAM_CHANGED: 'Consulta não validada pela fonte', RATE_LIMITED: 'Limite de consultas da fonte',
     ANTI_AUTOMATION_CHALLENGE: 'Verificação exigida pelo portal', INVALID_QUERY: 'Consulta inválida',
     NO_COVERAGE: 'Sem arquivo elegível para estes filtros',
+    PROCESS_NOT_FOUND: 'Nenhum registro público retornado',
+    ACCESS_RESTRICTED: 'Acesso restrito',
   }
   return labels[status] || status
 }
@@ -59,6 +62,8 @@ export default function App() {
   const [selectedBodies, setSelectedBodies] = useState<string[]>([])
   const [stjCatalogState, setStjCatalogState] = useState<'idle' | 'loading' | 'loaded' | 'error'>('idle')
   const [downloadingId, setDownloadingId] = useState<string | null>(null)
+  const [processNumber, setProcessNumber] = useState('')
+  const [processResult, setProcessResult] = useState<ProcessQueryResult | null>(null)
 
   const reload = useCallback(async () => {
     try {
@@ -150,6 +155,14 @@ export default function App() {
     finally { setDownloadingId(null) }
   }
 
+  async function runProcessQuery(event: FormEvent) {
+    event.preventDefault()
+    setBusy(true); setError(''); setProcessResult(null)
+    try { setProcessResult(await api.queryTJMGProcess(processNumber.trim())) }
+    catch (exc) { setError((exc as Error).message) }
+    finally { setBusy(false) }
+  }
+
   return <div className="app-shell">
     <aside className="sidebar">
       <button className="brand" onClick={() => setPage('home')} aria-label="Nexo Jurídico, início">
@@ -179,10 +192,11 @@ export default function App() {
           <div className="metric"><span>STATUS DO SISTEMA</span><strong className="metric-word">{backend === 'online' ? 'Ativo' : 'Offline'}</strong><small>Servidor local</small></div>
           <div className="metric"><span>FONTES DISPONÍVEIS</span><strong className="metric-word">{capabilities?.sources.join(', ') || '—'}</strong><small>Consulte a cobertura de cada fonte</small></div>
         </div>
-        <div className="section-heading"><h2>Acesso rápido</h2><span>01 / 02</span></div>
+        <div className="section-heading"><h2>Acesso rápido</h2><span>01 / 03</span></div>
         <div className="quick-grid">
           <button className="quick-card" onClick={() => setPage('advisors')}><span className="quick-number">01 — ASSESSORIA</span><strong>Assessor Cível</strong><p>Converse sobre um caso com orientações jurídicas configuradas.</p><span className="arrow">↗</span></button>
           <button className="quick-card" onClick={() => setPage('search')}><span className="quick-number">02 — INVESTIGAÇÃO</span><strong>Pesquisa Jurídica</strong><p>Consulte fontes oficiais e acompanhe o estado de cada busca.</p><span className="arrow">↗</span></button>
+          <button className="quick-card" onClick={() => setPage('processes')}><span className="quick-number">03 — PROCESSOS</span><strong>Consulta Processual</strong><p>Consulte dados públicos de um processo do TJMG por número CNJ.</p><span className="arrow">↗</span></button>
         </div>
       </section>}
 
@@ -207,7 +221,8 @@ export default function App() {
             <dl><div><dt>Área</dt><dd>{selected.practice_area}</dd></div><div><dt>Cliente</dt><dd>{selected.client_name || 'Não informado'}</dd></div>
               <div><dt>Processo</dt><dd>{selected.process_number || 'Não informado'}</dd></div><div><dt>Criado em</dt><dd>{date(selected.created_at)}</dd></div></dl>
             <div className="detail-actions"><button className="secondary" onClick={() => { setEditing(true); setShowForm(true) }}>Editar dados</button>
-              <button className="secondary" onClick={() => setPage('advisors')}>Abrir assessor →</button></div></> : <div className="empty">Selecione um caso para ver os detalhes.</div>}</div>
+              <button className="secondary" onClick={() => setPage('advisors')}>Abrir assessor →</button>
+              {selected.process_number && <button className="secondary" onClick={() => { setProcessNumber(selected.process_number || ''); setProcessResult(null); setPage('processes') }}>Consultar no TJMG →</button>}</div></> : <div className="empty">Selecione um caso para ver os detalhes.</div>}</div>
         </div>
       </section>}
 
@@ -227,6 +242,38 @@ export default function App() {
               {message.role === 'assistant' && <small>Ferramentas utilizadas: {message.tools_used.length ? message.tools_used.join(', ') : 'Nenhuma'}</small>}</div>)}</div>
             <form onSubmit={sendMessage}><label htmlFor="advisor-draft">Mensagem</label><textarea id="advisor-draft" value={draft} onChange={e => setDraft(e.target.value)} maxLength={12000} placeholder="Descreva a questão jurídica do caso…" disabled={!selected || capabilities?.advisor !== 'READY'} />
               <button className="primary" disabled={busy || !selected || capabilities?.advisor !== 'READY' || !draft.trim()}>{busy ? 'Enviando…' : 'Enviar mensagem'}</button></form></div></div>
+      </section>}
+
+      {page === 'processes' && <section className="page">
+        <div className="eyebrow">TJMG · FONTE OFICIAL <span className="line" /></div>
+        <h1>Consulta<br /><em>Processual.</em></h1>
+        <p className="intro">Consulta pública sob demanda pelo número CNJ. Os registros do mesmo processo podem aparecer em sistemas ou instâncias diferentes.</p>
+        <form className="panel search-form" onSubmit={runProcessQuery}>
+          <label htmlFor="process-number">Número CNJ do TJMG</label>
+          <div className="search-input-row"><input id="process-number" required maxLength={32} value={processNumber} onChange={e => setProcessNumber(e.target.value)} placeholder="0000000-00.0000.8.13.0000" />
+            <button className="primary" disabled={busy || backend !== 'online'}>{busy ? 'Consultando…' : 'Consultar →'}</button></div>
+          <p className="form-note">Fonte: Consulta Processual Unificada do TJMG. Até 5 registros e 20 movimentações por registro. Não inclui documentos nem casos protegidos.</p>
+        </form>
+        {processResult && <div className="results" aria-live="polite">
+          <div className="source-state panel"><span className="detail-label">{processResult.source} · CONSULTA PROCESSUAL</span>
+            <strong>{statusLabel(processResult.status)}</strong>
+            {processResult.message && <p>{processResult.message}</p>}
+            <p>{processResult.coverage.note}</p>
+            <p>Registros públicos exibidos: {processResult.coverage.returned_count}{processResult.coverage.reported_total !== null ? ` de ${processResult.coverage.reported_total} reportados` : ''}. Sistemas: {processResult.coverage.systems.join(', ') || 'não informados'}.</p>
+            {processResult.coverage.partial && <p><strong>Cobertura parcial.</strong> Consulte o portal para o histórico completo.</p>}
+            <a href="https://consulta.tjmg.jus.br/pesquisa" target="_blank" rel="noreferrer">Abrir consulta oficial ↗</a>
+          </div>
+          {processResult.processes.map(item => <article className="decision panel" key={item.official_identifier}>
+            <span className="detail-label">{item.system} · {item.instance || 'Instância não informada'}</span>
+            <h3>{item.case_class || 'Classe não informada'}</h3>
+            <div className="decision-meta"><span>CNJ: {item.process_number}</span><span>Órgão: {item.judicial_body || 'Não informado'}</span><span>Comarca: {item.district || 'Não informada'}</span><span>Fase: {item.phase || 'Não informada'}</span></div>
+            {item.active_parties.length > 0 && <p><strong>Polo ativo:</strong> {item.active_parties.join('; ')}</p>}
+            {item.passive_parties.length > 0 && <p><strong>Polo passivo:</strong> {item.passive_parties.join('; ')}</p>}
+            <div className="section-heading"><h2>Movimentações recentes</h2><span>{item.movements.length}</span></div>
+            {item.movements.length === 0 ? <p>Sem movimentações públicas retornadas.</p> : <ol className="process-movements">{item.movements.map((move, index) => <li key={`${item.official_identifier}-${index}`}><time>{move.date || 'Data não informada'}</time><span>{move.description}{move.additional_info ? ` — ${move.additional_info}` : ''}</span></li>)}</ol>}
+            <a href={item.official_url} target="_blank" rel="noreferrer">Ver registro no portal oficial ↗</a>
+          </article>)}
+        </div>}
       </section>}
 
       {page === 'search' && <section className="page">

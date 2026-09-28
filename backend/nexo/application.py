@@ -19,6 +19,7 @@ from .domain import (
     CourtDecision,
     CourtSearchQuery,
     LegalAdvisor,
+    ProcessQueryResult,
     SearchResult,
     SearchSourceStatus,
     SearchStatus,
@@ -52,6 +53,37 @@ class CourtAdapter(Protocol):
     source: str
 
     async def search(self, query: CourtSearchQuery) -> SearchResult: ...
+
+
+class ProcessQueryAdapter(Protocol):
+    source: str
+
+    async def query(self, process_number: str) -> ProcessQueryResult: ...
+
+
+def normalize_tjmg_cnj(value: str) -> str | None:
+    """Validate CNJ Mod 97 and the TJMG segment (8.13), without an upstream request."""
+    if not re.fullmatch(r"\d{7}-\d{2}\.\d{4}\.8\.13\.\d{4}|\d{20}", value):
+        return None
+    digits = re.sub(r"\D", "", value)
+    if digits[14:16] != "13" or digits[13] != "8":
+        return None
+    expected = 98 - int(digits[:7] + digits[9:] + "00") % 97
+    if int(digits[7:9]) != expected:
+        return None
+    return digits
+
+
+class ProcessQueryService:
+    def __init__(self, adapter: ProcessQueryAdapter):
+        self.adapter = adapter
+
+    async def query(self, process_number: str) -> ProcessQueryResult:
+        normalized = normalize_tjmg_cnj(process_number.strip())
+        if normalized is None:
+            return ProcessQueryResult(process_number, self.adapter.source, "INVALID_QUERY",
+                                      message="Número CNJ inválido ou não pertencente ao TJMG.")
+        return await self.adapter.query(normalized)
 
 
 @dataclass(frozen=True)

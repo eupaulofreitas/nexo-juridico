@@ -39,6 +39,56 @@ class ConversationMessage:
 
 
 @dataclass(frozen=True)
+class ProcessMovement:
+    date: str | None
+    description: str
+    event: str | None = None
+    additional_info: str | None = None
+
+
+@dataclass(frozen=True)
+class PublicProcess:
+    process_number: str
+    official_identifier: str
+    official_url: str
+    source: str
+    system: str
+    instance: str | None
+    case_class: str | None
+    subjects: tuple[str, ...]
+    district: str | None
+    judicial_body: str | None
+    judge: str | None
+    distribution_date: str | None
+    phase: str | None
+    active_parties: tuple[str, ...]
+    passive_parties: tuple[str, ...]
+    movements: tuple[ProcessMovement, ...]
+    last_movement_date: str | None
+    retrieved_at: str
+
+
+@dataclass(frozen=True)
+class ProcessCoverage:
+    reported_total: int | None = None
+    returned_count: int = 0
+    systems: tuple[str, ...] = ()
+    movement_limit_per_process: int = 20
+    partial: bool = False
+    note: str | None = None
+
+
+@dataclass(frozen=True)
+class ProcessQueryResult:
+    process_number: str
+    source: str
+    status: str
+    processes: tuple[PublicProcess, ...] = ()
+    coverage: ProcessCoverage = field(default_factory=ProcessCoverage)
+    message: str | None = None
+
+
+@dataclass(frozen=True)
 class CourtSearchQuery:
     text: str
     sources: tuple[str, ...]

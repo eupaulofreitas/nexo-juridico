@@ -47,6 +47,7 @@ h1 em { color: #2d7069; font-weight: 400; }
 .section-heading h2 { font-family: 'Libre Baskerville', Georgia, serif; font-size: 20px; font-weight: 400; margin: 0; }
 .section-heading > span { color: #8d9992; font-size: 11px; }
 .quick-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+.quick-card:nth-child(3):last-child { grid-column: 1 / -1; }
 .quick-card { background: #fff; border: 1px solid #dce2db; padding: 29px; text-align: left; min-height: 194px; position: relative; color: #192c2d; transition: transform .15s, border-color .15s; }
 .quick-card:hover { transform: translateY(-2px); border-color: #90aba2; }
 .quick-number { color: #8b7754; font-size: 10px; font-weight: 700; letter-spacing: .14em; }
@@ -109,13 +110,16 @@ dt { color: #83928b; } dd { margin: 0; text-align: right; }
 .court-body-option { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #334742; }
 .court-body-option input { width: auto; margin: 0; accent-color: #2d7069; }
 .source-state { margin-bottom: 13px; }
-.source-state strong { display: block; font-family: 'Libre Baskerville', Georgia, serif; font-weight: 400; font-size: 19px; margin: 13px 0 8px; }
+.source-state > strong { display: block; font-family: 'Libre Baskerville', Georgia, serif; font-weight: 400; font-size: 19px; margin: 13px 0 8px; }
 .source-state p { color: #798b82; font-size: 12px; }
 .source-state a, .decision a { font-size: 12px; font-weight: 700; }
 .decision { margin-bottom: 13px; }
 .decision h3 { font-family: 'Libre Baskerville', Georgia, serif; font-weight: 400; margin: 14px 0; }
 .decision-meta { display: flex; gap: 8px 22px; flex-wrap: wrap; color: #84938c; font-size: 11px; }
 .decision p { line-height: 1.7; font-size: 13px; white-space: pre-wrap; margin: 18px 0; }
+.process-movements { padding-left: 20px; margin: 12px 0 20px; }
+.process-movements li { padding: 9px 0; border-bottom: 1px solid #e9eee9; font-size: 12px; line-height: 1.5; }
+.process-movements time { display: block; color: #798b82; font-size: 11px; }
 .stj-decision-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; margin-top: 16px; }
 .stj-decision-actions .primary { white-space: normal; text-align: left; }
 .decision .pdf-note { color: #6c807b; font-size: 11px; margin: 0 0 5px; }

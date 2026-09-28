@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 from pydantic import BaseModel, Field, StringConstraints
 
-from .application import CourtAdapter
+from .application import CourtAdapter, ProcessQueryAdapter
 from .bootstrap import build_services
 from .domain import CourtSearchQuery, STJSearchFilters
 from .stj import STJAdapter
@@ -43,6 +43,10 @@ class SearchRequest(BaseModel):
     stj: "STJSearchRequest | None" = None
 
 
+class ProcessQueryRequest(BaseModel):
+    process_number: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)]
+
+
 class STJSearchRequest(BaseModel):
     date_from: str | None = None
     date_to: str | None = None
@@ -53,9 +57,10 @@ class STJSearchRequest(BaseModel):
 
 
 def create_app(
-    db_path: Path | None = None, adapters: list[CourtAdapter] | None = None, provider=None
+    db_path: Path | None = None, adapters: list[CourtAdapter] | None = None, provider=None,
+    process_adapter: ProcessQueryAdapter | None = None,
 ) -> FastAPI:
-    services = build_services(db_path, adapters, provider)
+    services = build_services(db_path, adapters, provider, process_adapter)
     cases, advisor, search = services.cases, services.advisor, services.search
     app = FastAPI(title="Nexo Jurídico", version="0.1.0")
     app.add_middleware(
@@ -81,6 +86,7 @@ def create_app(
             },
             "advisor": advisor.status(),
             "persistent_jurisprudence": False,
+            "process_queries": {"TJMG": "Consulta processual pública unificada por CNJ; cobertura parcial e sem documentos."},
         }
 
     @app.get("/v1/stj/court-bodies")
@@ -163,6 +169,11 @@ def create_app(
         ) if body.stj else None
         query = CourtSearchQuery(body.query, tuple(body.sources), stj)
         return asdict(await search.search(query))
+
+    @app.post("/v1/processes/query")
+    async def process_query(body: ProcessQueryRequest, response: Response):
+        response.headers["Cache-Control"] = "no-store"
+        return asdict(await services.process_query.query(body.process_number))
 
     @app.get("/v1/decisions/{export_id}/pdf")
     def decision_pdf(export_id: str):
