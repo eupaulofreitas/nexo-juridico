@@ -127,6 +127,14 @@ def create_app(
             raise HTTPException(404, "Caso não encontrado")
         return asdict(case)
 
+    @app.post("/v1/cases/{case_id}/refresh-process-data")
+    async def refresh_case_process_data(case_id: str, response: Response):
+        response.headers["Cache-Control"] = "no-store"
+        result = await services.case_process_refresh.refresh(case_id)
+        if result is None:
+            raise HTTPException(404, "Caso não encontrado")
+        return asdict(result)
+
     @app.get("/v1/advisors")
     def advisors():
         return [

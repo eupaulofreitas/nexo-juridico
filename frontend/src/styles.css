@@ -81,6 +81,10 @@ dl { margin: 0; }
 dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid #edf0ec; font-size: 12px; }
 dt { color: #83928b; } dd { margin: 0; text-align: right; }
 .detail-actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 22px; }
+.case-official { margin-top: 30px; }
+.case-official > .panel { margin-bottom: 17px; }
+.case-official > .panel > p { color: #6f8078; font-size: 12px; line-height: 1.6; }
+.case-official .official-error { color: #875442; }
 .advisor-header { display: flex; justify-content: space-between; gap: 20px; margin-bottom: 18px; }
 .advisor-header h2 { font-family: 'Libre Baskerville', Georgia, serif; font-weight: 400; font-size: 27px; margin: 16px 0 8px; }
 .advisor-header p { color: #84928c; font-size: 12px; margin: 0; }

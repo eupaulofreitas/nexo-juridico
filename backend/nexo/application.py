@@ -61,17 +61,20 @@ class ProcessQueryAdapter(Protocol):
     async def query(self, process_number: str) -> ProcessQueryResult: ...
 
 
-def normalize_tjmg_cnj(value: str) -> str | None:
-    """Validate CNJ Mod 97 and the TJMG segment (8.13), without an upstream request."""
-    if not re.fullmatch(r"\d{7}-\d{2}\.\d{4}\.8\.13\.\d{4}|\d{20}", value):
+def normalize_cnj(value: str) -> str | None:
+    """Validate the CNJ Mod 97 number without contacting a court."""
+    if not re.fullmatch(r"\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}|\d{20}", value):
         return None
     digits = re.sub(r"\D", "", value)
-    if digits[14:16] != "13" or digits[13] != "8":
-        return None
     expected = 98 - int(digits[:7] + digits[9:] + "00") % 97
     if int(digits[7:9]) != expected:
         return None
     return digits
+
+
+def normalize_tjmg_cnj(value: str) -> str | None:
+    digits = normalize_cnj(value)
+    return digits if digits and (digits[13], digits[14:16]) == ("8", "13") else None
 
 
 class ProcessQueryService:
@@ -84,6 +87,39 @@ class ProcessQueryService:
             return ProcessQueryResult(process_number, self.adapter.source, "INVALID_QUERY",
                                       message="Número CNJ inválido ou não pertencente ao TJMG.")
         return await self.adapter.query(normalized)
+
+
+class ProcessSourceRouter:
+    """Route validated CNJ numbers to available process-query services."""
+
+    def __init__(self, sources: dict[tuple[str, str], ProcessQueryService]):
+        self.sources = sources
+
+    async def query(self, process_number: str) -> ProcessQueryResult:
+        normalized = normalize_cnj(process_number.strip())
+        if normalized is None:
+            return ProcessQueryResult(process_number, "NEXO", "INVALID_QUERY",
+                                      message="Número CNJ inválido. Confira o número cadastrado no caso.")
+        service = self.sources.get((normalized[13], normalized[14:16]))
+        if service is None:
+            return ProcessQueryResult(process_number, "NEXO", "SOURCE_NOT_AVAILABLE",
+                                      message="Atualização oficial ainda não disponível para este tribunal.")
+        return await service.query(normalized)
+
+
+class CaseProcessRefreshService:
+    def __init__(self, cases: "CaseService", router: ProcessSourceRouter):
+        self.cases = cases
+        self.router = router
+
+    async def refresh(self, case_id: str) -> ProcessQueryResult | None:
+        case = self.cases.get(case_id)
+        if case is None:
+            return None
+        if not case.process_number or not case.process_number.strip():
+            return ProcessQueryResult("", "NEXO", "NO_PROCESS_NUMBER",
+                                      message="Cadastre o número do processo para consultar dados oficiais.")
+        return await self.router.query(case.process_number)
 
 
 @dataclass(frozen=True)

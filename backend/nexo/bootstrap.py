@@ -6,12 +6,14 @@ from pathlib import Path
 
 from .application import (
     AdvisorService,
+    CaseProcessRefreshService,
     CaseService,
     CourtAdapter,
     DecisionPdfExporter,
     EphemeralDecisionStore,
     ProcessQueryAdapter,
     ProcessQueryService,
+    ProcessSourceRouter,
     SearchOrchestrator,
 )
 from .infrastructure import OpenAIProvider, SQLiteStore
@@ -29,6 +31,7 @@ class Services:
     search: SearchOrchestrator
     pdf_exporter: DecisionPdfExporter
     process_query: ProcessQueryService
+    case_process_refresh: CaseProcessRefreshService
 
 
 def build_services(
@@ -38,12 +41,17 @@ def build_services(
     root = Path(__file__).resolve().parents[2]
     db = SQLiteStore(db_path or Path(os.getenv("NEXO_DB_PATH", root / "data" / "nexo.sqlite3")))
     export_store = EphemeralDecisionStore()
+    cases = CaseService(db)
+    process_query = ProcessQueryService(process_adapter or TJMGUnifiedProcessAdapter())
     return Services(
-        cases=CaseService(db),
+        cases=cases,
         advisor=AdvisorService(db, db, provider or OpenAIProvider(), root / "docs" / "legal"),
         search=SearchOrchestrator(adapters if adapters is not None else [
             STJAdapter(export_store=export_store), TRF4Adapter(), TJSPAdapter()
         ]),
         pdf_exporter=DecisionPdfExporter(export_store, ReportLabDecisionPdfRenderer()),
-        process_query=ProcessQueryService(process_adapter or TJMGUnifiedProcessAdapter()),
+        process_query=process_query,
+        case_process_refresh=CaseProcessRefreshService(
+            cases, ProcessSourceRouter({("8", "13"): process_query})
+        ),
     )

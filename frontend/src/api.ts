@@ -62,6 +62,8 @@ export const api = {
     request<Case>('/v1/cases', { method: 'POST', body: JSON.stringify(body) }),
   updateCase: (id: string, body: Partial<Case>) =>
     request<Case>(`/v1/cases/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  refreshCaseProcessData: (id: string) =>
+    request<ProcessQueryResult>(`/v1/cases/${encodeURIComponent(id)}/refresh-process-data`, { method: 'POST' }),
   conversation: (id: string) => request<Message[]>(`/v1/cases/${id}/conversation`),
   send: (id: string, content: string) => request<Message[]>(`/v1/cases/${id}/messages`, {
     method: 'POST', body: JSON.stringify({ content }),

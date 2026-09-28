@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api, type Capabilities, type Case, type Message, type SearchResult, type ProcessQueryResult } from './api'
-import { formatProcessCnj, formatProcessDate } from './processPresentation'
+import { formatProcessCnj } from './processPresentation'
+import { ProcessResults } from './ProcessResults'
+import { CaseOfficialPanel } from './CaseOfficialPanel'
 
 type Page = 'home' | 'cases' | 'advisors' | 'search' | 'processes'
 const nav: { id: Page; label: string; number: string }[] = [
@@ -33,8 +35,6 @@ function statusLabel(status: string) {
     UPSTREAM_CHANGED: 'Consulta não validada pela fonte', RATE_LIMITED: 'Limite de consultas da fonte',
     ANTI_AUTOMATION_CHALLENGE: 'Verificação exigida pelo portal', INVALID_QUERY: 'Consulta inválida',
     NO_COVERAGE: 'Sem arquivo elegível para estes filtros',
-    PROCESS_NOT_FOUND: 'Nenhum registro público retornado',
-    ACCESS_RESTRICTED: 'Acesso restrito',
   }
   return labels[status] || status
 }
@@ -65,6 +65,9 @@ export default function App() {
   const [downloadingId, setDownloadingId] = useState<string | null>(null)
   const [processNumber, setProcessNumber] = useState('')
   const [processResult, setProcessResult] = useState<ProcessQueryResult | null>(null)
+  const [officialResult, setOfficialResult] = useState<{ caseId: string; result: ProcessQueryResult } | null>(null)
+  const [officialBusy, setOfficialBusy] = useState(false)
+  const [officialError, setOfficialError] = useState<{ caseId: string; message: string } | null>(null)
 
   const reload = useCallback(async () => {
     try {
@@ -97,6 +100,8 @@ export default function App() {
 
   function openCase(item: Case) {
     setSelected(item)
+    setOfficialResult(null)
+    setOfficialError(null)
     setForm({ title: item.title, practice_area: item.practice_area,
       client_name: item.client_name || '', process_number: item.process_number || '' })
     setEditing(false)
@@ -164,6 +169,14 @@ export default function App() {
     finally { setBusy(false) }
   }
 
+  async function refreshCaseProcess(item: Case) {
+    if (!item.process_number || officialBusy) return
+    setOfficialBusy(true); setOfficialError(null); setOfficialResult(null)
+    try { setOfficialResult({ caseId: item.id, result: await api.refreshCaseProcessData(item.id) }) }
+    catch (exc) { setOfficialError({ caseId: item.id, message: (exc as Error).message }) }
+    finally { setOfficialBusy(false) }
+  }
+
   return <div className="app-shell">
     <aside className="sidebar">
       <button className="brand" onClick={() => setPage('home')} aria-label="Nexo Jurídico, início">
@@ -220,11 +233,14 @@ export default function App() {
                 <span><strong>{item.title}</strong><small>{item.practice_area} · Atualizado em {date(item.updated_at)}</small></span><span>→</span></button>)}</div>
           <div className="panel case-detail">{selected ? <><div className="detail-label">CASO ATUAL</div><h2>{selected.title}</h2>
             <dl><div><dt>Área</dt><dd>{selected.practice_area}</dd></div><div><dt>Cliente</dt><dd>{selected.client_name || 'Não informado'}</dd></div>
-              <div><dt>Processo</dt><dd>{selected.process_number || 'Não informado'}</dd></div><div><dt>Criado em</dt><dd>{date(selected.created_at)}</dd></div></dl>
+              <div><dt>Processo</dt><dd>{selected.process_number ? formatProcessCnj(selected.process_number) : 'Não informado'}</dd></div><div><dt>Criado em</dt><dd>{date(selected.created_at)}</dd></div></dl>
             <div className="detail-actions"><button className="secondary" onClick={() => { setEditing(true); setShowForm(true) }}>Editar dados</button>
-              <button className="secondary" onClick={() => setPage('advisors')}>Abrir assessor →</button>
-              {selected.process_number && <button className="secondary" onClick={() => { setProcessNumber(selected.process_number || ''); setProcessResult(null); setPage('processes') }}>Consultar no TJMG →</button>}</div></> : <div className="empty">Selecione um caso para ver os detalhes.</div>}</div>
+              <button className="secondary" onClick={() => setPage('advisors')}>Abrir assessor →</button></div></> : <div className="empty">Selecione um caso para ver os detalhes.</div>}</div>
         </div>
+        {selected && <CaseOfficialPanel item={selected} online={backend === 'online'} busy={officialBusy}
+          error={officialError?.caseId === selected.id ? officialError.message : ''}
+          result={officialResult?.caseId === selected.id ? officialResult.result : null}
+          onRefresh={() => void refreshCaseProcess(selected)} />}
       </section>}
 
       {page === 'advisors' && <section className="page">
@@ -255,28 +271,7 @@ export default function App() {
             <button className="primary" disabled={busy || backend !== 'online'}>{busy ? 'Consultando…' : 'Consultar →'}</button></div>
           <p className="form-note">Fonte: Consulta Processual Unificada do TJMG. Até 5 registros e 20 movimentações por registro. Não inclui documentos nem casos protegidos.</p>
         </form>
-        {processResult && <div className="results" aria-live="polite">
-          <div className="source-state panel"><span className="detail-label">{processResult.source} · CONSULTA PROCESSUAL</span>
-            <strong>{statusLabel(processResult.status)}</strong>
-            {processResult.message && <p>{processResult.message}</p>}
-            <p>{processResult.coverage.note}</p>
-            <p>Registros públicos exibidos: {processResult.coverage.returned_count}{processResult.coverage.reported_total !== null ? ` de ${processResult.coverage.reported_total} reportados` : ''}. Sistemas: {processResult.coverage.systems.join(', ') || 'não informados'}.</p>
-            {processResult.coverage.partial && <p><strong>Cobertura parcial.</strong> Consulte o portal para o histórico completo.</p>}
-            <a href="https://consulta.tjmg.jus.br/pesquisa" target="_blank" rel="noreferrer">Abrir consulta oficial ↗</a>
-          </div>
-          {processResult.processes.map(item => <article className="decision panel" key={item.official_identifier}>
-            <span className="detail-label">{item.system} · {item.instance || 'Instância não informada'}</span>
-            <h3>{item.case_class || 'Classe não informada'}</h3>
-            <div className="decision-meta"><span>CNJ: {formatProcessCnj(item.process_number)}</span><span>Órgão: {item.judicial_body || 'Não informado'}</span><span>Comarca: {item.district || 'Não informada'}</span><span>Fase: {item.phase || 'Não informada'}</span>
-              {item.distribution_date && <span>Distribuição: {formatProcessDate(item.distribution_date)}</span>}</div>
-            {item.subjects.length > 0 && <p><strong>Assuntos:</strong> {item.subjects.join('; ')}</p>}
-            {item.active_parties.length > 0 && <p><strong>Polo ativo:</strong> {item.active_parties.join('; ')}</p>}
-            {item.passive_parties.length > 0 && <p><strong>Polo passivo:</strong> {item.passive_parties.join('; ')}</p>}
-            <div className="section-heading"><h2>Movimentações recentes</h2><span>{item.movements.length}</span></div>
-            {item.movements.length === 0 ? <p>Sem movimentações públicas retornadas.</p> : <ol className="process-movements">{item.movements.map((move, index) => <li key={`${item.official_identifier}-${index}`}><time>{formatProcessDate(move.date)}</time><span>{move.description}{move.additional_info ? ` — ${move.additional_info}` : ''}</span></li>)}</ol>}
-            <a href={item.official_url} target="_blank" rel="noreferrer">Ver registro no portal oficial ↗</a>
-          </article>)}
-        </div>}
+        {processResult && <ProcessResults result={processResult} />}
       </section>}
 
       {page === 'search' && <section className="page">
