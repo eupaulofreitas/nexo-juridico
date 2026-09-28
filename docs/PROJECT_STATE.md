@@ -2,6 +2,12 @@
 
 Data inicial: 2026-09-27
 
+## TJMG — investigação concluída sem adapter
+
+Na branch `feat/tjmg-adapter`, criada de `main` em `040f5276bda2209c2bc2c8926a9519e7c39a2354`, o formulário oficial atual de jurisprudência do TJMG respondeu HTTP 200 e expôs pesquisa por palavras. O JavaScript oficial consulta a necessidade de CAPTCHA antes do envio e, quando exigido, abre página com imagem numérica e validação DWR. A referência histórica local usa OCR para superar essa etapa; ela não foi executada nem incorporada. Não foi identificada API pública documentada nem outro contrato de busca de acórdãos legitimamente consumível. Uma URL oficial de inteiro teor conhecida respondeu como PDF, mas não oferece descoberta de resultados. O planejamento do TJMG fixa para dezembro de 2026 uma meta de disponibilização de acórdãos em dados abertos, sem comprovar que o serviço já existe.
+
+Classificação **D — BLOQUEADO_POR_PROTEÇÃO** e **FAILURE TÉCNICA DA INTEGRAÇÃO**. Nenhum `TJMGAdapter` foi criado; API, frontend e fontes STJ/TRF4/TJSP não foram alterados. A consulta `responsabilidade civil dano moral` foi preenchida no portal, sem resultado verificável porque a validação protegida não foi prosseguida; não se repetiu a consulta de controle nem se testou paginação. Evidências, limites e condição de retomada estão em `docs/ADAPTERS.md`. Consulta processual TJMG, se futuramente desejada, exige investigação e capability separadas.
+
 ## TJSP — integração validada na feature branch
 
 Na branch `feat/tjsp-adapter`, criada de `main` em `3342aa253f1acb943df38d4dcd7de049a31b42ae`, a pesquisa oficial atual do eproc TJSP foi classificada **B — OFICIAL_HTML**. Formulário, duas consultas reais distintas, segunda página e inteiro teor HTML individual responderam HTTP 200 sem autenticação ou desafio. O e-SAJ protegido não foi utilizado. `TJSPAdapter` consulta acórdãos de 2º grau na ementa, até 3 páginas e 30 resultados, preserva ID, metadados e URLs oficiais separadas para inteiro teor e processo, e indica cobertura parcial. API e frontend aceitam TJSP isolado ou federado com STJ/TRF4. Evidências e limites em `docs/ADAPTERS.md`.
