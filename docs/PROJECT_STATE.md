@@ -2,6 +2,12 @@
 
 Data inicial: 2026-09-27
 
+## Estado após o checkpoint GitHub e investigação STF
+
+O checkpoint `checkpoint-2026-09-27` aponta para `e60463ac59856924960eaf01a76e010d359713e9` em `main` e `origin/main`. As seis branches históricas foram confirmadas como ancestrais de `main` e removidas localmente e do `origin`; os parágrafos de consolidação abaixo registram o estado **anterior** à configuração do remoto. A investigação atual foi iniciada em `feat/stf-adapter`, criada a partir desse commit, sem alterar `main`.
+
+A pesquisa oficial de jurisprudência do STF exibiu resultados reais no navegador para `responsabilidade civil dano moral`, incluindo `ARE 1456068 AgR` e URL individual oficial. A mesma URL de pesquisa acessada por HTTP direto, sem sessão ou cookies, respondeu `202` com `x-amzn-waf-action: challenge` e corpo vazio. A referência local de API usa cookies e não constitui contrato público atual; Corte Aberta oferece dados estatísticos, não um serviço validado de espelhos de acórdãos. Classificação **D — BLOQUEADO_POR_PROTEÇÃO** e **FAILURE TÉCNICA DA INTEGRAÇÃO**: nenhum `STFAdapter` foi implementado, e STJ/TRF4 continuam como fontes funcionais. Evidências e limites estão em `docs/ADAPTERS.md`.
+
 ## Checkpoint de consolidação local
 
 Em 2026-09-27, `main` local foi avançada por fast-forward de `af4769b` até `ef7d323`, preservando a linhagem integral das seis branches de funcionalidade. A base canônica local agora contém STJ, TRF4, busca federada, filtros e planner do STJ e exportação PDF derivada do STJ. Ruff, 51 testes locais, typecheck, build e três testes reais opt-in (STJ, PDF STJ e TRF4) passaram antes da consolidação. As branches antigas foram mantidas. Não há remoto `origin`, upstream, push, deploy ou corpus jurisprudencial persistente. A próxima fase planejada é configurar com segurança o remoto GitHub e só depois expandir os adapters.
