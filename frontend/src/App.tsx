@@ -46,6 +46,7 @@ export default function App() {
   const [stjBodies, setStjBodies] = useState<string[]>([])
   const [selectedBodies, setSelectedBodies] = useState<string[]>([])
   const [stjCatalogState, setStjCatalogState] = useState<'idle' | 'loading' | 'loaded' | 'error'>('idle')
+  const [downloadingId, setDownloadingId] = useState<string | null>(null)
 
   const reload = useCallback(async () => {
     try {
@@ -128,6 +129,13 @@ export default function App() {
     )) }
     catch (exc) { setError((exc as Error).message) }
     finally { setBusy(false) }
+  }
+
+  async function downloadPdf(exportId: string) {
+    setDownloadingId(exportId); setError('')
+    try { await api.downloadDecisionPdf(exportId) }
+    catch (exc) { setError((exc as Error).message) }
+    finally { setDownloadingId(null) }
   }
 
   return <div className="app-shell">
@@ -233,7 +241,11 @@ export default function App() {
             {item.status !== 'SUCCESS_WITH_RESULTS' && <a href={item.source === 'STJ' ? 'https://dadosabertos.web.stj.jus.br/dataset/' : 'https://eproc-jur.trf4.jus.br/eproc2trf4/externo_controlador.php?acao=jurisprudencia@jurisprudencia/pesquisar'} target="_blank" rel="noreferrer">Abrir portal oficial ↗</a>}</div>)}
           {results.decisions.map((item, index) => <article className="decision panel" key={`${item.source}-${index}`}><span className="detail-label">DADOS DA FONTE OFICIAL · {item.source}</span>
             <h3>{item.process_number || item.decision_type || 'Decisão'}</h3><div className="decision-meta"><span>Tribunal: {item.court || 'Não informado'}</span><span>ID na fonte: {item.official_identifier || 'Não informado'}</span><span>Classe: {item.case_class || 'Não informada'}</span><span>Tipo: {item.decision_type || 'Não informado'}</span><span>Relator: {item.rapporteur || 'Não informado'}</span><span>Órgão: {item.chamber || 'Não informado'}</span><span>Data: {item.judgment_date || item.publication_date || 'Não informada'}</span><span>Recuperado: {date(item.retrieved_at)}</span></div>
-            <p>{item.summary || 'Ementa não disponível.'}</p>{item.source === 'STJ' && <p className="form-note">O identificador acima consta do arquivo mensal oficial. O STJ não forneceu neste recurso um link individual ou de inteiro teor.</p>}{item.official_url && item.official_url !== item.full_text_url && <a href={item.official_url} target="_blank" rel="noreferrer">Abrir arquivo oficial de origem ↗</a>}{item.full_text_url && <a href={item.full_text_url} target="_blank" rel="noreferrer">Abrir inteiro teor ↗</a>}{item.process_url && <a href={item.process_url} target="_blank" rel="noreferrer">Consultar processo ↗</a>}</article>)}
+            <p>{item.summary || 'Ementa não disponível.'}</p>{item.source === 'STJ' ? <div className="stj-decision-actions">
+              {item.export_id ? <button type="button" className="primary" disabled={downloadingId !== null} onClick={() => void downloadPdf(item.export_id!)}>{downloadingId === item.export_id ? 'Preparando PDF…' : 'Baixar PDF com informações da decisão'}</button> : <p className="pdf-note">PDF indisponível para este resultado. Consulte a fonte oficial.</p>}
+              <p className="pdf-note">Gerado pelo Nexo a partir dos dados oficiais disponibilizados pelo STJ.</p>
+              {item.official_url && <><a href={item.official_url} target="_blank" rel="noreferrer">Ver fonte oficial ↗</a><p className="pdf-note">Arquivo estruturado disponibilizado pelo STJ.</p></>}
+            </div> : <>{item.official_url && item.official_url !== item.full_text_url && <a href={item.official_url} target="_blank" rel="noreferrer">Abrir arquivo oficial de origem ↗</a>}{item.full_text_url && <a href={item.full_text_url} target="_blank" rel="noreferrer">Abrir inteiro teor ↗</a>}{item.process_url && <a href={item.process_url} target="_blank" rel="noreferrer">Consultar processo ↗</a>}</>}</article>)}
           <div className="analysis-note">ANÁLISE POR IA · Não realizada nesta pesquisa.</div></div>}
       </section>}
       <footer>© NEXO JURÍDICO <span>USO LOCAL · PESQUISA SOB DEMANDA</span></footer>

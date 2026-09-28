@@ -12,6 +12,7 @@ export type Decision = {
   chamber: string | null; rapporteur: string | null; judgment_date: string | null;
   publication_date: string | null; decision_type: string | null; summary: string | null;
   full_text_url: string | null; process_url: string | null; original_query: string; executed_query: string
+  export_id: string | null
 }
 export type Coverage = {
   requested_court_bodies: string[]; available_court_bodies: string[];
@@ -53,4 +54,23 @@ export const api = {
   search: (query: string, sources: string[], stj?: STJFilters) => request<SearchResult>('/v1/search', {
     method: 'POST', body: JSON.stringify({ query, sources, ...(stj ? { stj } : {}) }),
   }),
+  downloadDecisionPdf: async (exportId: string) => {
+    if (!/^[A-Za-z0-9_-]{24}$/.test(exportId)) throw new Error('Exportação inválida. Faça a pesquisa novamente.')
+    const response = await fetch(`/v1/decisions/${exportId}/pdf`)
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({})) as { detail?: string }
+      throw new Error(body.detail || 'Não foi possível baixar o PDF.')
+    }
+    if (!response.headers.get('Content-Type')?.startsWith('application/pdf')) throw new Error('Resposta de PDF inválida.')
+    const filename = response.headers.get('Content-Disposition')?.match(/filename="([A-Za-z0-9_.-]+\.pdf)"/)?.[1] || 'STJ_decisao.pdf'
+    const url = URL.createObjectURL(await response.blob())
+    try {
+      const link = document.createElement('a')
+      link.href = url
+      link.download = filename
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+    } finally { window.setTimeout(() => URL.revokeObjectURL(url), 1000) }
+  },
 }
