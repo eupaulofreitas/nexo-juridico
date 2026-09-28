@@ -20,6 +20,7 @@ function statusLabel(status: string) {
     UPSTREAM_UNAVAILABLE: 'Fonte temporariamente indisponível',
     UPSTREAM_CHANGED: 'Consulta não validada pela fonte', RATE_LIMITED: 'Limite de consultas da fonte',
     ANTI_AUTOMATION_CHALLENGE: 'Verificação exigida pelo portal', INVALID_QUERY: 'Consulta inválida',
+    NO_COVERAGE: 'Sem arquivo elegível para estes filtros',
   }
   return labels[status] || status
 }
@@ -40,6 +41,11 @@ export default function App() {
   const [query, setQuery] = useState('')
   const [source, setSource] = useState('STJ')
   const [results, setResults] = useState<SearchResult | null>(null)
+  const [dateFrom, setDateFrom] = useState('')
+  const [dateTo, setDateTo] = useState('')
+  const [stjBodies, setStjBodies] = useState<string[]>([])
+  const [selectedBodies, setSelectedBodies] = useState<string[]>([])
+  const [stjCatalogState, setStjCatalogState] = useState<'idle' | 'loading' | 'loaded' | 'error'>('idle')
 
   const reload = useCallback(async () => {
     try {
@@ -60,6 +66,15 @@ export default function App() {
       void api.conversation(selected.id).then(setMessages).catch(() => setMessages([]))
     }
   }, [selected, page])
+  useEffect(() => {
+    if (page === 'search' && source !== 'TRF4' && stjCatalogState === 'idle') {
+      setStjCatalogState('loading')
+      void api.stjCourtBodies().then(data => {
+        setStjBodies(data.court_bodies)
+        setStjCatalogState('loaded')
+      }).catch(() => setStjCatalogState('error'))
+    }
+  }, [page, source, stjCatalogState])
 
   function openCase(item: Case) {
     setSelected(item)
@@ -100,8 +115,17 @@ export default function App() {
 
   async function runSearch(event: FormEvent) {
     event.preventDefault()
+    if (source !== 'TRF4' && dateFrom && dateTo && dateFrom > dateTo) {
+      setError('A data inicial deve ser anterior ou igual à data final.')
+      return
+    }
     setBusy(true); setError(''); setResults(null)
-    try { setResults(await api.search(query.trim(), source === 'ALL' ? ['STJ', 'TRF4'] : [source])) }
+    try { setResults(await api.search(
+      query.trim(), source === 'ALL' ? ['STJ', 'TRF4'] : [source],
+      source === 'TRF4' ? undefined : {
+        date_from: dateFrom || null, date_to: dateTo || null, court_bodies: selectedBodies,
+      },
+    )) }
     catch (exc) { setError((exc as Error).message) }
     finally { setBusy(false) }
   }
@@ -193,6 +217,16 @@ export default function App() {
             <button className="primary" disabled={busy || backend !== 'online'}>{busy ? 'Pesquisando…' : 'Pesquisar →'}</button></div>
           <label htmlFor="search-source">Fonte</label><select id="search-source" value={source} onChange={e => setSource(e.target.value)}>{(capabilities?.sources || ['STJ']).map(item => <option key={item} value={item}>{item}</option>)}{capabilities?.sources.includes('STJ') && capabilities.sources.includes('TRF4') && <option value="ALL">STJ + TRF4</option>}</select>
           {source !== 'ALL' && capabilities?.source_details?.[source] && <p className="form-note">{capabilities.source_details[source]}</p>}
+          {source !== 'TRF4' && <div className="stj-filters">
+            <div className="form-grid"><label htmlFor="stj-date-from">STJ · Julgamento de<input id="stj-date-from" type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} /></label>
+              <label htmlFor="stj-date-to">Até<input id="stj-date-to" type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} /></label></div>
+            <p className="form-note">O mês do arquivo seleciona candidatos; as datas filtram o julgamento, com publicação como fallback. Sem período, usa-se o arquivo mensal mais recente.</p>
+            <div className="detail-label">Órgãos do STJ</div>
+            <label className="court-body-option"><input type="checkbox" checked={selectedBodies.length === 0} onChange={() => setSelectedBodies([])} />Todos disponíveis dentro dos limites</label>
+            {stjCatalogState === 'loading' && <p className="form-note">Consultando órgãos no catálogo oficial…</p>}
+            {stjCatalogState === 'error' && <p className="form-note">Catálogo de órgãos indisponível. A busca geral ainda pode ser tentada. <button type="button" onClick={() => setStjCatalogState('idle')}>Tentar novamente</button></p>}
+            <div className="court-body-list">{stjBodies.map(body => <label className="court-body-option" key={body}><input type="checkbox" checked={selectedBodies.includes(body)} onChange={e => setSelectedBodies(previous => e.target.checked ? [...previous, body] : previous.filter(item => item !== body))} />{body}</label>)}</div>
+          </div>}
           <p className="form-note">Uma busca vazia não comprova ausência de precedentes. Confira também o portal da fonte.</p></form>
         {results && <div className="results"><div className="section-heading"><h2>Resposta da pesquisa</h2><span>{results.decisions.length} resultados</span></div>
           {results.sources.map(item => <div className="source-state panel" key={item.source}><span className="detail-label">{item.source} · FONTE OFICIAL</span><strong>{statusLabel(item.status)}</strong><p>{item.message || 'Consulta concluída.'}</p>

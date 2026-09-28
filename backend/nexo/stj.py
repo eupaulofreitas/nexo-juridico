@@ -5,22 +5,25 @@ import json
 import re
 import time
 import unicodedata
-from dataclasses import dataclass
+from collections import Counter
+from dataclasses import replace
 from datetime import UTC, datetime
 from urllib.parse import urlparse
 
 import httpx
 
 from .application import utc_now
-from .domain import CourtDecision, CourtSearchQuery, SearchResult, SearchSourceStatus, SearchStatus
-
-
-@dataclass(frozen=True)
-class STJResource:
-    organ: str
-    url: str
-    name: str
-    size: int
+from .domain import (
+    CourtDecision,
+    CourtSearchQuery,
+    ResourceSkip,
+    SearchCoverage,
+    SearchResult,
+    SearchSourceStatus,
+    SearchStatus,
+    STJSearchFilters,
+)
+from .stj_planner import STJLimits, STJResource, STJResourcePlanner
 
 
 class ResourceTooLarge(ValueError):
@@ -28,7 +31,7 @@ class ResourceTooLarge(ValueError):
 
 
 class STJResourceCatalog:
-    """Discover the newest JSON publication for each verified CKAN package."""
+    """Discover official monthly JSON metadata without downloading records."""
 
     url = "https://dadosabertos.web.stj.jus.br/api/3/action/package_search"
     # Prioritize the two Turmas with live verified civil matches; then the higher bodies.
@@ -82,32 +85,10 @@ class STJResourceCatalog:
                 ):
                     continue
                 candidates.append(STJResource(organ, url, name, size))
-            if candidates:
-                found.append(max(candidates, key=lambda r: r.name))
+            found.extend(candidates)
         if not found:
             raise ValueError("no eligible monthly STJ JSON")
         return tuple(found)
-
-    @staticmethod
-    def select(
-        resources: tuple[STJResource, ...], *, organs: tuple[str, ...] | None,
-        max_resources: int, max_resource_bytes: int, max_total_bytes: int,
-    ) -> tuple[tuple[STJResource, ...], tuple[str, ...]]:
-        selected = []
-        skipped = []
-        total = 0
-        for resource in resources:
-            if organs is not None and resource.organ not in organs:
-                continue
-            if resource.size > max_resource_bytes:
-                skipped.append(f"{resource.organ}: arquivo acima do limite")
-            elif len(selected) >= max_resources or total + resource.size > max_total_bytes:
-                skipped.append(f"{resource.organ}: limite de recursos/bytes")
-            else:
-                selected.append(resource)
-                total += resource.size
-        return tuple(selected), tuple(skipped)
-
 
 class STJAdapter:
     source = "STJ"
@@ -115,116 +96,177 @@ class STJAdapter:
     def __init__(
         self, *, organs: tuple[str, ...] | None = None, max_resources: int = 6,
         max_resource_bytes: int = 8_000_000, max_total_bytes: int = 20_000_000,
-        max_results: int = 30, global_timeout: float = 45.0,
+        max_results: int = 30, global_timeout: float = 45.0, max_months: int = 3,
     ) -> None:
-        if min(max_resources, max_resource_bytes, max_total_bytes, max_results) <= 0 or global_timeout <= 0:
+        if min(max_resources, max_resource_bytes, max_total_bytes, max_results, max_months) <= 0 or global_timeout <= 0:
             raise ValueError("STJ limits must be positive")
         self.organs = organs
-        self.max_resources = max_resources
-        self.max_resource_bytes = max_resource_bytes
-        self.max_total_bytes = max_total_bytes
-        self.max_results = max_results
-        self.global_timeout = global_timeout
+        self.ceilings = STJLimits(max_resources, max_resource_bytes, max_total_bytes,
+                                  max_results, global_timeout, max_months)
+        self.planner = STJResourcePlanner(
+            tuple(organ for _, organ in STJResourceCatalog.datasets)
+        )
+
+    async def available_court_bodies(self) -> tuple[str, ...]:
+        async with httpx.AsyncClient(timeout=20.0, follow_redirects=False) as client:
+            response, body = await self._read(
+                client, STJResourceCatalog.url, STJResourceCatalog.max_catalog_bytes,
+                params={"q": "espelhos de acórdãos", "rows": 10},
+            )
+            if self._http_failure(response):
+                raise ValueError("STJ catalog unavailable")
+            resources = STJResourceCatalog.discover(json.loads(body))
+            return tuple(dict.fromkeys(resource.organ for resource in resources))
 
     async def search(self, query: CourtSearchQuery) -> SearchResult:
         words = self._words(query.text)
         if not words:
             return self._status(query, SearchStatus.INVALID_QUERY)
+        filters = query.stj or STJSearchFilters(court_bodies=self.organs or ())
+        if self.organs and not filters.court_bodies:
+            filters = replace(filters, court_bodies=self.organs)
+        try:
+            initial = self.planner.plan((), filters, self.ceilings)
+        except ValueError:
+            return self._status(query, SearchStatus.INVALID_QUERY)
+
         decisions: list[CourtDecision] = []
         seen: set[tuple[str, ...]] = set()
-        consulted: list[str] = []
-        skipped: list[str] = []
+        consulted: list[STJResource] = []
+        runtime_skips: list[ResourceSkip] = []
         transferred = 0
-        selected_count = 0
+        resource_bytes = 0
         last_failure = SearchStatus.UPSTREAM_UNAVAILABLE
         started = time.monotonic()
+        deadline = started + initial.limits.global_timeout
         executed_query = "ementa: " + " E ".join(words)
+        plan = initial
+        undated = 0
         try:
-            async with asyncio.timeout(self.global_timeout):
+            async with asyncio.timeout(initial.limits.global_timeout):
                 async with httpx.AsyncClient(timeout=20.0, follow_redirects=False) as client:
                     response, body = await self._read(
                         client, STJResourceCatalog.url, STJResourceCatalog.max_catalog_bytes,
                         params={"q": "espelhos de acórdãos", "rows": 10},
                     )
-                    catalog_size = len(body)
-                    transferred += catalog_size
+                    transferred += len(body)
                     failure = self._http_failure(response)
                     if failure:
                         return self._status(query, failure)
                     resources = STJResourceCatalog.discover(json.loads(body))
-                    selected, selection_skips = STJResourceCatalog.select(
-                        resources, organs=self.organs, max_resources=self.max_resources,
-                        max_resource_bytes=self.max_resource_bytes,
-                        max_total_bytes=self.max_total_bytes,
-                    )
-                    skipped.extend(selection_skips)
-                    selected_count = len(selected)
-                    for resource in selected:
+                    plan = self.planner.plan(resources, filters, self.ceilings)
+                    for resource in plan.selected:
+                        if time.monotonic() + 2.0 >= deadline:
+                            runtime_skips.append(ResourceSkip(
+                                resource.organ, resource.month, "TIME_BUDGET"
+                            ))
+                            break
+                        remaining = plan.limits.max_total_bytes - resource_bytes
+                        if resource.size > remaining:
+                            runtime_skips.append(ResourceSkip(
+                                resource.organ, resource.month, "TOTAL_BYTE_BUDGET"
+                            ))
+                            continue
                         try:
-                            remaining = self.max_total_bytes - (
-                                transferred - catalog_size
-                            )
-                            if remaining <= 0:
-                                skipped.append(f"{resource.organ}: limite total de bytes")
-                                continue
                             response, body = await self._read(
-                                client, resource.url, min(self.max_resource_bytes, remaining)
+                                client, resource.url,
+                                min(plan.limits.max_resource_bytes, remaining),
                             )
                             transferred += len(body)
+                            resource_bytes += len(body)
                             failure = self._http_failure(response)
                             if failure:
                                 last_failure = failure
-                                skipped.append(f"{resource.organ}: {failure.value}")
+                                runtime_skips.append(ResourceSkip(
+                                    resource.organ, resource.month, failure.value
+                                ))
                                 continue
                             records = json.loads(body)
                             if not self._valid_records(records):
                                 last_failure = SearchStatus.UPSTREAM_CHANGED
-                                skipped.append(f"{resource.organ}: formato inválido")
+                                runtime_skips.append(ResourceSkip(
+                                    resource.organ, resource.month, "INVALID_FORMAT"
+                                ))
                                 continue
                         except ResourceTooLarge:
-                            skipped.append(f"{resource.organ}: arquivo acima do limite")
+                            runtime_skips.append(ResourceSkip(
+                                resource.organ, resource.month, "TOO_LARGE"
+                            ))
                             continue
                         except (httpx.RequestError, ValueError, UnicodeDecodeError) as exc:
                             last_failure = (
                                 SearchStatus.UPSTREAM_CHANGED if isinstance(exc, ValueError)
                                 else SearchStatus.UPSTREAM_UNAVAILABLE
                             )
-                            skipped.append(f"{resource.organ}: download ou parsing falhou")
+                            runtime_skips.append(ResourceSkip(
+                                resource.organ, resource.month,
+                                "PARSE_ERROR" if isinstance(exc, ValueError) else "DOWNLOAD_ERROR"
+                            ))
                             continue
-                        consulted.append(f"{resource.organ} {resource.name[:6]}")
+                        consulted.append(resource)
                         for record in records:
                             if not all(word in self._fold(record.get("ementa") or "") for word in words):
                                 continue
                             key = self._key(record)
                             if key in seen:
                                 continue
-                            seen.add(key)
-                            decisions.append(self._decision(
+                            decision = self._decision(
                                 record, query, executed_query, resource.url, utc_now()
-                            ))
-                            if len(decisions) >= self.max_results:
+                            )
+                            legal_date = decision.judgment_date or decision.publication_date
+                            if filters.date_from or filters.date_to:
+                                if legal_date is None:
+                                    undated += 1
+                                    continue
+                                if (filters.date_from and legal_date < filters.date_from
+                                        or filters.date_to and legal_date > filters.date_to):
+                                    continue
+                            seen.add(key)
+                            decisions.append(decision)
+                            if len(decisions) >= plan.limits.max_results:
                                 break
-                        if len(decisions) >= self.max_results:
+                        if len(decisions) >= plan.limits.max_results:
                             break
         except TimeoutError:
-            skipped.append("tempo global esgotado")
+            runtime_skips.append(ResourceSkip("", "", "GLOBAL_TIMEOUT"))
         except (httpx.RequestError, ValueError, UnicodeDecodeError, TypeError) as exc:
             status = (SearchStatus.UPSTREAM_CHANGED if isinstance(exc, (ValueError, TypeError))
                       else SearchStatus.UPSTREAM_UNAVAILABLE)
             return self._status(query, status)
+
+        skipped = (*plan.skipped, *runtime_skips)
+        counts = dict(Counter(item.reason for item in skipped))
+        elapsed = round(time.monotonic() - started, 2)
+        coverage = SearchCoverage(
+            requested_court_bodies=filters.court_bodies,
+            available_court_bodies=plan.available_organs,
+            consulted_court_bodies=tuple(dict.fromkeys(r.organ for r in consulted)),
+            requested_date_from=filters.date_from, requested_date_to=filters.date_to,
+            requested_months=plan.requested_months,
+            consulted_months=tuple(dict.fromkeys(r.month for r in consulted)),
+            processed_resources=len(consulted), planned_resources=len(plan.selected),
+            skipped_resources=skipped[:30], skipped_counts=counts,
+            undated_matches=undated, transferred_bytes=transferred,
+            elapsed_seconds=elapsed,
+        )
         if not consulted:
-            return self._status(query, last_failure)
+            status = SearchStatus.NO_COVERAGE if not plan.selected else last_failure
+            return self._status(query, status, coverage)
         status = SearchStatus.SUCCESS_WITH_RESULTS if decisions else SearchStatus.SUCCESS_EMPTY
-        elapsed = time.monotonic() - started
         message = (
-            "Cobertura parcial; ementas em arquivos mensais oficiais: "
-            + ", ".join(consulted)
-            + f". Consultados {len(consulted)}/{selected_count}; {transferred} bytes; {elapsed:.1f}s."
+            "Pesquisa parcial nos Dados Abertos oficiais do STJ. Órgãos consultados: "
+            + ", ".join(coverage.consulted_court_bodies)
+            + ". Meses dos arquivos: " + ", ".join(coverage.consulted_months)
+            + f". Recursos: {len(consulted)}/{len(plan.selected)}; {transferred} bytes; {elapsed:.1f}s."
         )
         if skipped:
-            message += " Não consultados: " + "; ".join(skipped) + "."
+            message += " Exclusões: " + ", ".join(
+                f"{reason} {count}" for reason, count in counts.items()
+            ) + "."
+        if undated:
+            message += f" {undated} registros textualmente coincidentes sem data válida foram omitidos."
         return SearchResult(
-            query, tuple(decisions), (SearchSourceStatus(self.source, status, message),)
+            query, tuple(decisions), (SearchSourceStatus(self.source, status, message, coverage),)
         )
 
     @staticmethod
@@ -324,14 +366,19 @@ class STJAdapter:
             summary=cls._text(record.get("ementa")),
         )
 
-    def _status(self, query: CourtSearchQuery, status: SearchStatus) -> SearchResult:
+    def _status(
+        self, query: CourtSearchQuery, status: SearchStatus,
+        coverage: SearchCoverage | None = None,
+    ) -> SearchResult:
         messages = {
             SearchStatus.ANTI_AUTOMATION_CHALLENGE: "O portal de dados do STJ exige verificação.",
             SearchStatus.RATE_LIMITED: "O STJ limitou as consultas no momento.",
             SearchStatus.UPSTREAM_UNAVAILABLE: "Os dados abertos do STJ estão indisponíveis no momento.",
             SearchStatus.UPSTREAM_CHANGED: "Não foi possível validar os dados abertos do STJ.",
             SearchStatus.INVALID_QUERY: "Consulta inválida.",
+            SearchStatus.NO_COVERAGE: "Nenhum arquivo oficial elegível para os filtros e limites solicitados.",
         }
         return SearchResult(
-            query, sources=(SearchSourceStatus(self.source, status, messages.get(status)),)
+            query, sources=(SearchSourceStatus(self.source, status,
+                                               messages.get(status), coverage),)
         )

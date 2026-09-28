@@ -7,10 +7,11 @@ from fastapi.testclient import TestClient
 from nexo import stj
 from nexo.api import create_app
 from nexo.application import SearchOrchestrator
-from nexo.domain import CourtSearchQuery, SearchStatus
+from nexo.domain import CourtSearchQuery, SearchStatus, STJSearchFilters
+from nexo.stj_planner import STJLimits, STJResourcePlanner
 
 ORIGINAL_CLIENT = httpx.AsyncClient
-BASE = "https://dadosabertos.web.stj.jus.br/dataset/example/resource/example/download/"
+BASE = "https://dadosabertos.web.stj.jus.br/dataset/"
 QUERY = CourtSearchQuery("responsabilidade civil dano moral", ("STJ",))
 RECORD = {
     "id": "1457069", "numeroProcesso": "2991819",
@@ -22,12 +23,16 @@ RECORD = {
 }
 
 
+def resource_url(name, month="20260831"):
+    return f"{BASE}{name}/resource/example/download/{month}.json"
+
+
 def package(name, size=1000, url=None):
     return {
         "name": name,
         "resources": [
-            {"name": "20260731.json", "url": BASE + "20260731.json", "size": size},
-            {"name": "20260831.json", "url": url or BASE + "20260831.json", "size": size},
+            {"name": "20260731.json", "url": resource_url(name, "20260731"), "size": size},
+            {"name": "20260831.json", "url": url or resource_url(name), "size": size},
         ],
     }
 
@@ -51,20 +56,20 @@ def test_catalog_validates_and_selects_monthly_files():
         package("unrelated"),
     ]
     resources = stj.STJResourceCatalog.discover(catalog(*packages))
-    assert [r.organ for r in resources] == ["Quarta Turma", "Terceira Turma", "Corte Especial"]
-    assert all(r.name == "20260831.json" for r in resources)
-    selected, skipped = stj.STJResourceCatalog.select(
-        resources, organs=None, max_resources=1, max_resource_bytes=8_000_000,
-        max_total_bytes=2_000,
+    assert len(resources) == 6
+    planner = STJResourcePlanner(tuple(organ for _, organ in stj.STJResourceCatalog.datasets))
+    plan = planner.plan(
+        resources, STJSearchFilters(), STJLimits(
+            max_resources=1, max_resource_bytes=8_000_000, max_total_bytes=2_000,
+        ),
     )
-    assert [r.organ for r in selected] == ["Quarta Turma"]
-    assert any("Terceira Turma" in s and "acima" in s for s in skipped)
-    assert any("Corte Especial" in s and "limite" in s for s in skipped)
-    selected, _ = stj.STJResourceCatalog.select(
-        resources, organs=("Corte Especial",), max_resources=6,
-        max_resource_bytes=8_000_000, max_total_bytes=20_000_000,
+    assert [r.organ for r in plan.selected] == ["Quarta Turma"]
+    assert any(s.court_body == "Terceira Turma" and s.reason == "TOO_LARGE" for s in plan.skipped)
+    assert any(s.court_body == "Corte Especial" and s.reason == "RESOURCE_LIMIT" for s in plan.skipped)
+    plan = planner.plan(
+        resources, STJSearchFilters(court_bodies=("Corte Especial",)), STJLimits(),
     )
-    assert [r.organ for r in selected] == ["Corte Especial"]
+    assert [r.organ for r in plan.selected] == ["Corte Especial"]
 
 
 def test_catalog_rejects_nonofficial_url():
@@ -97,7 +102,7 @@ def test_two_organs_normalization_dedup_and_limit(monkeypatch):
     assert "Terceira Turma" in result.sources[0].message
     decision = result.decisions[0]
     assert decision.official_identifier == "1457069"
-    assert decision.official_url == BASE + "20260831.json"
+    assert decision.official_url == resource_url("espelhos-de-acordaos-quarta-turma")
     assert decision.process_number == "2991819"
     assert decision.case_class == RECORD["descricaoClasse"]
     assert decision.rapporteur == RECORD["ministroRelator"]
@@ -140,7 +145,7 @@ def test_partial_failure_preserves_valid_results(monkeypatch):
     result = run(monkeypatch, handler)
     assert result.sources[0].status == SearchStatus.SUCCESS_WITH_RESULTS
     assert len(result.decisions) == 1
-    assert "formato inválido" in result.sources[0].message
+    assert result.sources[0].coverage.skipped_counts["INVALID_FORMAT"] == 1
 
 
 def test_invalid_resource_is_not_empty(monkeypatch):
@@ -171,7 +176,7 @@ def test_actual_byte_limit_skips_resource_and_continues(monkeypatch):
 
     result = run(monkeypatch, handler, max_resource_bytes=400)
     assert result.sources[0].status == SearchStatus.SUCCESS_WITH_RESULTS
-    assert "acima do limite" in result.sources[0].message
+    assert result.sources[0].coverage.skipped_counts["TOO_LARGE"] == 1
 
 
 def test_timeout_and_challenge(monkeypatch):
@@ -185,6 +190,111 @@ def test_timeout_and_challenge(monkeypatch):
     assert result.sources[0].status == SearchStatus.ANTI_AUTOMATION_CHALLENGE
 
 
+def test_date_filter_uses_judgment_then_publication_and_counts_undated(monkeypatch):
+    records = [
+        RECORD,
+        {**RECORD, "id": "2", "dataDecisao": None, "dataPublicacao": "DJEN DATA:19/08/2026"},
+        {**RECORD, "id": "3", "dataDecisao": "20260712", "dataPublicacao": "DJEN DATA:19/08/2026"},
+        {**RECORD, "id": "4", "dataDecisao": None, "dataPublicacao": None},
+    ]
+
+    def handler(request):
+        if request.url.path.endswith("package_search"):
+            return httpx.Response(200, json=catalog(
+                package("espelhos-de-acordaos-quarta-turma")
+            ))
+        return httpx.Response(200, json=records)
+
+    query = CourtSearchQuery(QUERY.text, ("STJ",), STJSearchFilters(
+        date_from="2026-08-01", date_to="2026-08-31",
+        court_bodies=("Quarta Turma",),
+    ))
+    result = run(monkeypatch, handler, query)
+    assert [d.official_identifier for d in result.decisions] == ["1457069", "2"]
+    coverage = result.sources[0].coverage
+    assert coverage.undated_matches == 1
+    assert coverage.requested_months == ("202608",)
+    assert coverage.consulted_court_bodies == ("Quarta Turma",)
+    assert coverage.consulted_months == ("202608",)
+
+
+def test_invalid_date_and_organ_return_invalid_query_without_http(monkeypatch):
+    def forbidden(_):
+        raise AssertionError("network should not be called")
+
+    for filters in (
+        STJSearchFilters(date_from="2026-02-30"),
+        STJSearchFilters(date_from="2026-09-01", date_to="2026-08-01"),
+        STJSearchFilters(court_bodies=("Inexistente",)),
+    ):
+        query = CourtSearchQuery(QUERY.text, ("STJ",), filters)
+        assert run(monkeypatch, forbidden, query).sources[0].status == SearchStatus.INVALID_QUERY
+
+
+def test_known_organ_without_resource_in_period_reports_no_coverage(monkeypatch):
+    def handler(request):
+        assert request.url.path.endswith("package_search")
+        return httpx.Response(200, json=catalog(
+            package("espelhos-de-acordaos-quarta-turma")
+        ))
+
+    query = CourtSearchQuery(QUERY.text, ("STJ",), STJSearchFilters(
+        date_from="2026-01-01", date_to="2026-01-31",
+        court_bodies=("Quarta Turma",),
+    ))
+    result = run(monkeypatch, handler, query)
+    assert result.sources[0].status == SearchStatus.NO_COVERAGE
+    assert result.decisions == ()
+    assert result.sources[0].coverage.processed_resources == 0
+    assert result.sources[0].coverage.skipped_counts["NO_ELIGIBLE_RESOURCE"] == 1
+
+
+def test_api_filters_available_organs_and_trf4_compatibility(tmp_path, monkeypatch):
+    def handler(request):
+        if request.url.path.endswith("package_search"):
+            return httpx.Response(200, json=catalog(
+                package("espelhos-de-acordaos-quarta-turma"),
+                package("espelhos-de-acordaos-terceira-turma"),
+            ))
+        return httpx.Response(200, json=[RECORD])
+
+    monkeypatch.setattr(stj.httpx, "AsyncClient", lambda **kwargs: ORIGINAL_CLIENT(
+        transport=httpx.MockTransport(handler), **kwargs
+    ))
+
+    class TRF4Stub:
+        source = "TRF4"
+
+        async def search(self, query):
+            from nexo.domain import SearchResult, SearchSourceStatus
+            return SearchResult(query, sources=(
+                SearchSourceStatus("TRF4", SearchStatus.SUCCESS_EMPTY),))
+
+    api = TestClient(create_app(db_path=tmp_path / "nexo.db",
+                                adapters=[stj.STJAdapter(), TRF4Stub()]))
+    bodies = api.get("/v1/stj/court-bodies")
+    assert bodies.status_code == 200
+    assert bodies.json()["court_bodies"] == ["Quarta Turma", "Terceira Turma"]
+    response = api.post("/v1/search", json={
+        "query": QUERY.text, "sources": ["STJ", "TRF4"],
+        "stj": {"date_from": "2026-08-01", "date_to": "2026-08-31",
+                "court_bodies": ["Quarta Turma"]},
+    })
+    assert response.status_code == 200
+    payload = response.json()
+    assert [s["status"] for s in payload["sources"]] == [
+        "SUCCESS_WITH_RESULTS", "SUCCESS_EMPTY"
+    ]
+    assert payload["sources"][0]["coverage"]["processed_resources"] == 1
+    invalid = api.post("/v1/search", json={
+        "query": QUERY.text, "sources": ["STJ"],
+        "stj": {"date_from": "2026-02-30"},
+    })
+    assert invalid.json()["sources"][0]["status"] == "INVALID_QUERY"
+    legacy = api.post("/v1/search", json={"query": QUERY.text, "sources": ["STJ"]})
+    assert legacy.json()["sources"][0]["status"] == "SUCCESS_WITH_RESULTS"
+
+
 def test_global_timeout_preserves_completed_resource(monkeypatch):
     original_read = stj.STJAdapter._read
     calls = 0
@@ -193,7 +303,7 @@ def test_global_timeout_preserves_completed_resource(monkeypatch):
         nonlocal calls
         calls += 1
         if calls == 3:
-            await asyncio.sleep(0.05)
+            await asyncio.sleep(2.2)
         return await original_read(client, url, limit, params)
 
     monkeypatch.setattr(stj.STJAdapter, "_read", staticmethod(delayed))
@@ -206,10 +316,10 @@ def test_global_timeout_preserves_completed_resource(monkeypatch):
             ))
         return httpx.Response(200, json=[RECORD])
 
-    result = run(monkeypatch, handler, global_timeout=0.01)
+    result = run(monkeypatch, handler, global_timeout=2.05)
     assert result.sources[0].status == SearchStatus.SUCCESS_WITH_RESULTS
     assert len(result.decisions) == 1
-    assert "tempo global esgotado" in result.sources[0].message
+    assert result.sources[0].coverage.skipped_counts["GLOBAL_TIMEOUT"] == 1
 
 
 def test_stj_api_capability_and_orchestration_isolation(tmp_path, monkeypatch):
@@ -234,7 +344,7 @@ def test_stj_api_capability_and_orchestration_isolation(tmp_path, monkeypatch):
         "STJ": SearchStatus.UPSTREAM_UNAVAILABLE, "TRF4": SearchStatus.SUCCESS_EMPTY
     }
     api = TestClient(create_app(db_path=tmp_path / "nexo.db", adapters=[TRF4Stub()]))
-    assert "recursos efetivamente consultados" in api.get(
+    assert "mês de arquivo mais recente" in api.get(
         "/v1/capabilities"
     ).json()["source_details"]["STJ"]
 

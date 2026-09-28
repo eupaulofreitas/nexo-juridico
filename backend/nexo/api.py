@@ -2,13 +2,15 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Annotated
 
+import httpx
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, StringConstraints
 
 from .application import CourtAdapter
 from .bootstrap import build_services
-from .domain import CourtSearchQuery
+from .domain import CourtSearchQuery, STJSearchFilters
+from .stj import STJAdapter
 
 NonEmpty = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 OptionalText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
@@ -37,6 +39,16 @@ class MessageRequest(BaseModel):
 class SearchRequest(BaseModel):
     query: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=300)]
     sources: list[str] = Field(default_factory=list, max_length=4)
+    stj: "STJSearchRequest | None" = None
+
+
+class STJSearchRequest(BaseModel):
+    date_from: str | None = None
+    date_to: str | None = None
+    court_bodies: list[str] = Field(default_factory=list, max_length=10)
+    max_resources: int | None = Field(default=None, ge=1, le=6)
+    max_total_bytes: int | None = Field(default=None, ge=1, le=20_000_000)
+    global_timeout: float | None = Field(default=None, gt=0, le=45)
 
 
 def create_app(
@@ -61,13 +73,24 @@ def create_app(
         return {
             "sources": list(search.adapters),
             "source_details": {
-                "STJ": "Dados Abertos oficiais; consulta sob demanda de até 6 arquivos mensais recentes, com cobertura limitada aos órgãos e recursos efetivamente consultados.",
+                "STJ": "Dados Abertos oficiais; filtros opcionais de órgão e período. Sem filtros, consulta somente o mês de arquivo mais recente, dentro dos limites.",
                 "TRF4": "eproc público; até 3 páginas e 30 acórdãos do TRF4 pesquisados na ementa.",
                 "Falcão": "Portal acessível no navegador; integração de backend não validada.",
             },
             "advisor": advisor.status(),
             "persistent_jurisprudence": False,
         }
+
+    @app.get("/v1/stj/court-bodies")
+    async def stj_court_bodies():
+        adapter = search.adapters.get("STJ")
+        if not isinstance(adapter, STJAdapter):
+            raise HTTPException(503, "Fonte STJ indisponível")
+        try:
+            organs = await adapter.available_court_bodies()
+        except (httpx.RequestError, ValueError, TypeError) as exc:
+            raise HTTPException(503, "Catálogo do STJ indisponível") from exc
+        return {"court_bodies": organs, "note": "Conjuntos presentes no catálogo oficial; cada pesquisa aplica limites de recursos e tempo."}
 
     @app.get("/v1/cases")
     def list_cases():
@@ -128,7 +151,15 @@ def create_app(
 
     @app.post("/v1/search")
     async def court_search(body: SearchRequest):
-        query = CourtSearchQuery(body.query, tuple(body.sources))
+        stj = STJSearchFilters(
+            date_from=body.stj.date_from,
+            date_to=body.stj.date_to,
+            court_bodies=tuple(body.stj.court_bodies),
+            max_resources=body.stj.max_resources,
+            max_total_bytes=body.stj.max_total_bytes,
+            global_timeout=body.stj.global_timeout,
+        ) if body.stj else None
+        query = CourtSearchQuery(body.query, tuple(body.sources), stj)
         return asdict(await search.search(query))
 
     return app

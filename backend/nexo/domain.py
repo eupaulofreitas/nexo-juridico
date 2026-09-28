@@ -42,6 +42,42 @@ class ConversationMessage:
 class CourtSearchQuery:
     text: str
     sources: tuple[str, ...]
+    stj: "STJSearchFilters | None" = None
+
+
+@dataclass(frozen=True)
+class STJSearchFilters:
+    date_from: str | None = None
+    date_to: str | None = None
+    court_bodies: tuple[str, ...] = ()
+    max_resources: int | None = None
+    max_total_bytes: int | None = None
+    global_timeout: float | None = None
+
+
+@dataclass(frozen=True)
+class ResourceSkip:
+    court_body: str
+    month: str
+    reason: str
+
+
+@dataclass(frozen=True)
+class SearchCoverage:
+    requested_court_bodies: tuple[str, ...] = ()
+    available_court_bodies: tuple[str, ...] = ()
+    consulted_court_bodies: tuple[str, ...] = ()
+    requested_date_from: str | None = None
+    requested_date_to: str | None = None
+    requested_months: tuple[str, ...] = ()
+    consulted_months: tuple[str, ...] = ()
+    processed_resources: int = 0
+    planned_resources: int = 0
+    skipped_resources: tuple[ResourceSkip, ...] = ()
+    skipped_counts: dict[str, int] = field(default_factory=dict)
+    undated_matches: int = 0
+    transferred_bytes: int = 0
+    elapsed_seconds: float = 0
 
 
 @dataclass(frozen=True)
@@ -69,6 +105,7 @@ class CourtDecision:
 class SearchStatus(StrEnum):
     SUCCESS_WITH_RESULTS = "SUCCESS_WITH_RESULTS"
     SUCCESS_EMPTY = "SUCCESS_EMPTY"
+    NO_COVERAGE = "NO_COVERAGE"
     UPSTREAM_UNAVAILABLE = "UPSTREAM_UNAVAILABLE"
     UPSTREAM_CHANGED = "UPSTREAM_CHANGED"
     RATE_LIMITED = "RATE_LIMITED"
@@ -81,6 +118,7 @@ class SearchSourceStatus:
     source: str
     status: SearchStatus
     message: str | None = None
+    coverage: SearchCoverage | None = None
 
 
 @dataclass(frozen=True)
