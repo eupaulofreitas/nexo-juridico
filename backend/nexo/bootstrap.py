@@ -15,6 +15,7 @@ from .application import (
 from .infrastructure import OpenAIProvider, SQLiteStore
 from .pdf import ReportLabDecisionPdfRenderer
 from .stj import STJAdapter
+from .tjsp import TJSPAdapter
 from .trf4 import TRF4Adapter
 
 
@@ -36,7 +37,7 @@ def build_services(
         cases=CaseService(db),
         advisor=AdvisorService(db, db, provider or OpenAIProvider(), root / "docs" / "legal"),
         search=SearchOrchestrator(adapters if adapters is not None else [
-            STJAdapter(export_store=export_store), TRF4Adapter()
+            STJAdapter(export_store=export_store), TRF4Adapter(), TJSPAdapter()
         ]),
         pdf_exporter=DecisionPdfExporter(export_store, ReportLabDecisionPdfRenderer()),
     )

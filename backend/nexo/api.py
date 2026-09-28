@@ -76,6 +76,7 @@ def create_app(
             "source_details": {
                 "STJ": "Dados Abertos oficiais; filtros opcionais de órgão e período. Sem filtros, consulta somente o mês de arquivo mais recente, dentro dos limites.",
                 "TRF4": "eproc público; até 3 páginas e 30 acórdãos do TRF4 pesquisados na ementa.",
+                "TJSP": "eproc público de 2º grau; até 3 páginas e 30 acórdãos na ementa. Cobertura parcial, sem todo o acervo histórico do TJSP.",
                 "Falcão": "Portal acessível no navegador; integração de backend não validada.",
             },
             "advisor": advisor.status(),
