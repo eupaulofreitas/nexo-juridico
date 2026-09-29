@@ -1,6 +1,6 @@
 # Start Jurídico - Processos Trabalhistas — complemento de instruções
 
-Use o app **Nexo Live Jurídico** respeitando estritamente a cobertura disponível e sem consultar ou alimentar banco jurisprudencial próprio.
+Use a pesquisa jurisprudencial respeitando estritamente a cobertura disponível e informando a proveniência. O índice persistente não está ativo nesta versão.
 
 ## Limitação estrutural obrigatória
 

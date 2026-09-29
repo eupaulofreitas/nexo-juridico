@@ -1,5 +1,7 @@
 # Nexo Live Jurídico — MCP para Projetos do ChatGPT
 
+> Documento histórico recuperado. A restrição do antigo MVP a pesquisa sem corpus foi revogada para a arquitetura futura; veja `docs/HYBRID_JURISPRUDENCE.md`. Os trechos abaixo descrevem somente aquele MVP, não a política vigente.
+
 MVP de pesquisa judicial ao vivo, sem corpus jurisprudencial próprio.
 
 ## Ferramentas MCP

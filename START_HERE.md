@@ -14,7 +14,7 @@
 IMPORTANTE:
 - não existe garantia de que o código-fonte legado esteja presente;
 - os documentos de `docs/legacy/` são especificações recuperadas;
-- não criar um banco persistente de jurisprudência;
+- o corpus jurisprudencial está autorizado como evolução futura, conforme `docs/HYBRID_JURISPRUDENCE.md`; validar fonte, licença e proveniência antes de ingerir;
 - não publicar nem fazer deploy sem autorização explícita;
 - não criar/rotacionar credenciais;
 - não contornar mecanismos anti-automação.

@@ -1,6 +1,6 @@
 # Start Jurídico - Processos Cíveis — complemento de instruções
 
-Use o app **Nexo Live Jurídico** para pesquisa judicial sob demanda, sem usar o banco jurisprudencial próprio durante esta fase de teste.
+Use a pesquisa judicial sob demanda conforme as capacidades efetivamente disponíveis. O índice jurisprudencial foi aprovado como evolução futura, mas não está ativo nesta versão.
 
 ## Aplicação ao processo
 

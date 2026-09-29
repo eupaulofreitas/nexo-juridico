@@ -7,7 +7,7 @@ Trabalhe repository-first. Antes de editar, leia README.md, ARCHITECTURE.md, doc
 Construir o Nexo Jurídico como aplicação pessoal de inteligência jurídica, usando OpenAI como provider inicial e mantendo arquitetura desacoplada.
 
 ## Restrições
-- Não criar corpus persistente de jurisprudência.
+- Corpus jurisprudencial persistente é permitido para fontes oficiais ou licenciadas, com proveniência, licença, limites e atualização rastreáveis; não persistir dados processuais indiscriminadamente.
 - Não inventar precedentes, números, relatores, datas ou teses.
 - DataJud não é jurisprudência.
 - Não contornar CAPTCHA, Turnstile, reCAPTCHA ou mecanismos anti-automação.
@@ -26,7 +26,7 @@ Providers externos devem ficar atrás de interfaces explícitas.
 - Frontend: React + TypeScript + Vite, salvo razão técnica documentada.
 - HTTP/parsing: httpx/requests, BeautifulSoup, lxml.
 - Browser automation: Playwright apenas quando necessário e permitido.
-- Persistência operacional: SQLite inicialmente, sem corpus jurisprudencial.
+- Persistência operacional: SQLite inicialmente; o índice jurisprudencial futuro deve ficar separado dos dados de casos e seguir `docs/HYBRID_JURISPRUDENCE.md`.
 - IA: interface AIProvider com OpenAIProvider inicial.
 - Git: fonte canônica.
 

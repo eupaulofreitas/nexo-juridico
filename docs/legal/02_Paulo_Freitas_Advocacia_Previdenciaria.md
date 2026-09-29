@@ -1,6 +1,6 @@
 # Paulo Freitas - Advocacia Previdenciária — complemento de instruções
 
-Use o app **Nexo Live Jurídico** de forma restrita à cobertura efetivamente disponível, sem consultar ou alimentar banco jurisprudencial próprio.
+Use a pesquisa jurisprudencial respeitando a cobertura efetivamente disponível e indicando a proveniência. O índice persistente ainda não está ativo nesta versão.
 
 ## Limitação estrutural obrigatória
 

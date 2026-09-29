@@ -7,7 +7,7 @@ Estas regras complementam as instruções do Projeto sem substituir suas regras 
 3. Nunca invente jurisprudência, número de processo, relator, órgão julgador, data ou tese.
 4. Nunca trate resultado do DataJud como jurisprudência. DataJud fornece processos, metadados e movimentações; não substitui ementa ou inteiro teor.
 5. Um resultado vazio não prova inexistência de precedente. Informe fonte, tribunal, filtros, período pesquisado e eventual limitação de cobertura.
-6. Os resultados são transitórios e não são salvos em corpus próprio. Não consulte nem alimente o banco jurisprudencial em teste.
+6. Confira a capacidade real da fonte antes de pesquisar. Diferencie consulta live, dado aberto oficial, índice Nexo de origem oficial e provedor autorizado; informe proveniência, cobertura e data de verificação. O índice jurisprudencial ainda não está ativo nesta versão.
 7. Ao utilizar um precedente retornado, identifique, quando disponíveis: tribunal, processo, órgão julgador, relator, data do julgamento e URL/fonte oficial. Se algum dado necessário não vier da fonte, sinalize a ausência.
 8. Quando a fonte relevante não estiver coberta pelo Nexo Live, use pesquisa web em fonte oficial do tribunal/CNJ, sem substituir a lacuna por DataJud.
 9. Para pesquisas relevantes à estratégia processual, prefira mais de uma formulação de consulta quando a primeira for insuficiente e compare os resultados antes de concluir.

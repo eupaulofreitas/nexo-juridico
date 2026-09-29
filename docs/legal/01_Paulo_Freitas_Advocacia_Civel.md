@@ -1,6 +1,6 @@
 # Paulo Freitas - Advocacia Cível — complemento de instruções
 
-Use o app **Nexo Live Jurídico** como ferramenta de pesquisa judicial ao vivo, sem consultar ou alimentar banco jurisprudencial próprio.
+Use a pesquisa jurisprudencial conforme as capacidades efetivamente disponíveis. Nesta versão, o Nexo consulta fontes live; o índice persistente foi aprovado, mas ainda não está ativo.
 
 ## Prioridades
 

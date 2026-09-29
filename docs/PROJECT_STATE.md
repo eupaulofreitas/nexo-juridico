@@ -2,6 +2,10 @@
 
 Data inicial: 2026-09-27
 
+## Direção arquitetural vigente — jurisprudência híbrida
+
+Em 28/09/2026, o proprietário autorizou revogar a proibição de corpus jurisprudencial persistente. A decisão está em `docs/HYBRID_JURISPRUDENCE.md`: fontes live oficiais, dados abertos oficiais, índice Nexo de origem oficial e provedores autorizados podem compor a pesquisa, com proveniência, versões e verificação explícitas. A primeira slice recomendada usa um recurso mensal limitado dos espelhos da Quarta Turma do STJ. Esta branch altera regras e desenho, **não** implementa ingestão: o código, o banco e `/v1/capabilities` ainda não oferecem índice local e `persistent_jurisprudence=false` continua correto. Consulta processual TJMG segue separada. As notas antigas abaixo descrevem o estado de suas respectivas datas e não impõem a política atual.
+
 ## Integração Transcritor Judicial — Módulo de Ferramentas Externas
 
 Em 28/09/2026, foi integrada ao Nexo Jurídico a ferramenta externa **Transcritor Judicial** como módulo independente no workspace:

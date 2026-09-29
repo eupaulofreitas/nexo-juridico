@@ -11,11 +11,11 @@ Primeiro vertical slice local da aplicação pessoal de inteligência jurídica.
 - Pesquisa sob demanda por `SearchOrchestrator`, com isolamento de falhas e status por fonte.
 - Adapter STJ sobre dados abertos oficiais: catálogo CKAN, filtros opcionais de órgão e intervalo de julgamento, e planejamento limitado de arquivos mensais. Sem período, consulta somente o mês de arquivo mais recente. A resposta informa a cobertura efetiva; o SCON continua protegido por desafio anti-automação.
 - Resultados STJ permitem baixar, sob demanda, um PDF de informações produzido pelo Nexo e consultar separadamente o JSON oficial de origem. O PDF não é inteiro teor nem documento oficial do tribunal; a exportação expira em 20 minutos e não é persistida. Não há exportação DOCX.
-- Adapter TRF4 funcional sobre a pesquisa pública de jurisprudência do eproc: até 3 páginas e 30 acórdãos do TRF4 pesquisados na ementa, com link oficial de inteiro teor quando fornecido pelo portal, sem corpus local.
+- Adapter TRF4 funcional sobre a pesquisa pública de jurisprudência do eproc: até 3 páginas e 30 acórdãos do TRF4 pesquisados na ementa, com link oficial de inteiro teor quando fornecido pelo portal.
 - Adapter TJSP sobre a pesquisa pública do eproc: acórdãos de 2º grau pesquisados na ementa, até 3 páginas e 30 resultados, com link oficial de inteiro teor e cobertura parcial explícita. Não cobre todo o acervo histórico do e-SAJ.
 - REST API e fachada para futuro transporte MCP compartilham os mesmos serviços de aplicação.
 
-Não há corpus persistente de jurisprudência, embeddings ou banco vetorial. DataJud não é fonte jurisprudencial e não está implementado nesta etapa.
+A arquitetura aprovada combina fontes oficiais live, dados abertos, índice local de origem oficial e provedores autorizados. **Nesta versão**, a pesquisa ainda é live e `persistent_jurisprudence=false`; ingestão e índice são a próxima etapa, não uma capacidade já entregue. DataJud não é fonte jurisprudencial. Consulte [a decisão e os contratos da arquitetura híbrida](docs/HYBRID_JURISPRUDENCE.md).
 
 ## Início rápido — Windows PowerShell
 

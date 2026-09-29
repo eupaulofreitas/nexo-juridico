@@ -1,5 +1,7 @@
 # Nexo Jurídico — MVP de pesquisa judicial ao vivo
 
+> Documento histórico recuperado. A restrição do antigo MVP a pesquisa sem banco próprio foi revogada para a arquitetura futura; veja `docs/HYBRID_JURISPRUDENCE.md`. Os trechos abaixo descrevem somente aquele MVP, não a política vigente.
+
 Este módulo foi adicionado **somente para validação da estratégia sem banco próprio de jurisprudência**.
 
 ## Objetivo

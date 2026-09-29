@@ -1,5 +1,7 @@
 # Fontes jurisprudenciais — verificações em 2026-09-27 e 2026-09-28
 
+> **Política atual:** a persistência de jurisprudência de fontes oficiais ou autorizadas está aprovada como evolução futura. As descrições abaixo de arquivos lidos em memória e de ausência de corpus retratam o comportamento dos adapters existentes e as investigações históricas. Consulte [a arquitetura híbrida](HYBRID_JURISPRUDENCE.md); nenhum índice local está ativo nesta versão.
+
 A consulta processual pública do TJMG é uma capability separada dos adapters de jurisprudência. Seu contrato, evidência e cobertura estão em [PROCESS_SOURCES.md](PROCESS_SOURCES.md). A classificação **D — BLOQUEADO_POR_PROTEÇÃO** da jurisprudência TJMG abaixo permanece inalterada.
 
 ## TJMG — investigação da fonte oficial atual
@@ -46,7 +48,7 @@ O STJ também respondeu com redirecionamento ao início do SCON quando se usou u
 
 Status do contrato: `SUCCESS_WITH_RESULTS`, `SUCCESS_EMPTY`, `UPSTREAM_UNAVAILABLE`, `UPSTREAM_CHANGED`, `RATE_LIMITED`, `ANTI_AUTOMATION_CHALLENGE`, `INVALID_QUERY`. `SUCCESS_EMPTY` só deve ser emitido depois de uma resposta válida de busca; não significa inexistência de precedentes.
 
-Próxima ampliação possível: filtros explícitos de órgão e período na API, sujeitos a limites, sem transformar arquivos mensais em corpus persistente. TJMT não foi usado como validação nesta missão.
+Naquela etapa, a ampliação prevista eram filtros de órgão e período, sujeitos a limites. Essa restrição antiga à persistência foi substituída pela decisão de arquitetura híbrida; TJMT não foi usado como validação naquela missão.
 
 ## Investigação direta do SCON — nova missão
 
