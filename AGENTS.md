@@ -4,10 +4,11 @@
 Trabalhe repository-first. Antes de editar, leia README.md, ARCHITECTURE.md, docs/PROJECT_STATE.md e documentos relevantes em docs/legacy e docs/legal.
 
 ## Objetivo
-Construir o Nexo Jurídico como aplicação pessoal de inteligência jurídica, usando OpenAI como provider inicial e mantendo arquitetura desacoplada.
+Construir o Nexo Jurídico como motor pessoal de dados e pesquisa jurídica, preferencialmente headless, com serviços reutilizáveis. Os Projetos jurídicos do ChatGPT são a camada pretendida de IA e análise; consulte `docs/PRODUCT_SCOPE.md`.
 
 ## Restrições
 - Corpus jurisprudencial persistente é permitido para fontes oficiais ou licenciadas, com proveniência, licença, limites e atualização rastreáveis; não persistir dados processuais indiscriminadamente.
+- `ZERO_EXTRA_COST`: nenhuma função essencial ou operação normal pode depender de API, provedor, infraestrutura ou serviço pago além da assinatura ChatGPT existente. Validar gratuidade, licença e limites por fonte; não presumir acesso incluído à OpenAI API.
 - Não inventar precedentes, números, relatores, datas ou teses.
 - DataJud não é jurisprudência.
 - Não contornar CAPTCHA, Turnstile, reCAPTCHA ou mecanismos anti-automação.
@@ -18,7 +19,7 @@ Construir o Nexo Jurídico como aplicação pessoal de inteligência jurídica, 
 
 ## Arquitetura
 Separar UI, aplicação/use cases, domínio e infraestrutura.
-Web, REST API e MCP devem reutilizar os mesmos serviços de aplicação.
+Web, REST API e eventual superfície oficial de integração com ChatGPT devem reutilizar os mesmos serviços de aplicação, sem acoplar o domínio a um transporte.
 Providers externos devem ficar atrás de interfaces explícitas.
 
 ## Stack inicial preferida
@@ -27,7 +28,7 @@ Providers externos devem ficar atrás de interfaces explícitas.
 - HTTP/parsing: httpx/requests, BeautifulSoup, lxml.
 - Browser automation: Playwright apenas quando necessário e permitido.
 - Persistência operacional: SQLite inicialmente; o índice jurisprudencial futuro deve ficar separado dos dados de casos e seguir `docs/HYBRID_JURISPRUDENCE.md`.
-- IA: interface AIProvider com OpenAIProvider inicial.
+- IA interna: `AIProvider`/`OpenAIProvider` são código legado opcional, fora do núcleo e do roadmap ativo sob `ZERO_EXTRA_COST`.
 - Git: fonte canônica.
 
 ## Testes

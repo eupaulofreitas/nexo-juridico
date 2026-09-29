@@ -2,9 +2,13 @@
 
 Data inicial: 2026-09-27
 
+## Escopo vigente — motor headless e custo adicional zero
+
+Em 28/09/2026, o proprietário definiu o Nexo como motor de dados e pesquisa jurídica headless-first sob `ZERO_EXTRA_COST`. Os Projetos jurídicos do ChatGPT são a camada pretendida de análise, estratégia e redação; a integração dependerá de superfície oficial e disponibilidade efetivamente validadas, sem OpenAI API paga como requisito. Assessores internos saíram do roadmap ativo; `AdvisorService`, `OpenAIProvider`, UI e perfis existentes permanecem como artefatos funcionais legados, sem exclusão nesta missão. Cobertura nacional é `TARGET_COVERAGE`, não capacidade entregue. `CURRENT_COVERAGE` inclui apenas STJ parcial, TRF4 parcial e TJSP parcial para jurisprudência; consulta processual TJMG é separada. A operação conceitual `search_precedents`, a fronteira de aplicação e os limites econômicos estão em `docs/PRODUCT_SCOPE.md`. Esta decisão não altera código, API, banco ou `persistent_jurisprudence=false`.
+
 ## Direção arquitetural vigente — jurisprudência híbrida
 
-Em 28/09/2026, o proprietário autorizou revogar a proibição de corpus jurisprudencial persistente. A decisão está em `docs/HYBRID_JURISPRUDENCE.md`: fontes live oficiais, dados abertos oficiais, índice Nexo de origem oficial e provedores autorizados podem compor a pesquisa, com proveniência, versões e verificação explícitas. A primeira slice recomendada usa um recurso mensal limitado dos espelhos da Quarta Turma do STJ. Esta branch altera regras e desenho, **não** implementa ingestão: o código, o banco e `/v1/capabilities` ainda não oferecem índice local e `persistent_jurisprudence=false` continua correto. Consulta processual TJMG segue separada. As notas antigas abaixo descrevem o estado de suas respectivas datas e não impõem a política atual.
+Em 28/09/2026, o proprietário autorizou revogar a proibição de corpus jurisprudencial persistente. A decisão está em `docs/HYBRID_JURISPRUDENCE.md`: fontes live oficiais, dados abertos oficiais, índice Nexo de origem oficial e provedores gratuitos autorizados podem compor a pesquisa, com proveniência, versões e verificação explícitas. A primeira slice recomendada usa um recurso mensal limitado dos espelhos da Quarta Turma do STJ. Esta branch altera regras e desenho, **não** implementa ingestão: o código, o banco e `/v1/capabilities` ainda não oferecem índice local e `persistent_jurisprudence=false` continua correto. Consulta processual TJMG segue separada. As notas antigas abaixo descrevem o estado de suas respectivas datas e não impõem a política atual.
 
 ## Integração Transcritor Judicial — Módulo de Ferramentas Externas
 
@@ -204,6 +208,8 @@ O Nexo Live anterior descrevia:
 Esses documentos são referência funcional, não prova de que o código-fonte antigo está presente.
 
 ## Pendências
+
+As notas abaixo são pendências registradas nas missões históricas, **não o roadmap vigente**. Em particular, testar OpenAI API paga e conectar pesquisa ao assessor interno foram substituídos pelo escopo headless-first de `docs/PRODUCT_SCOPE.md`.
 
 - Na branch `feat/stj-search-planner`, filtros opcionais de órgão e intervalo jurídico e um planner puro passaram a selecionar até três meses de arquivos oficiais do STJ dentro dos tetos existentes. A API expõe cobertura detalhada e mantém clientes antigos; a UI recebeu campos de período e órgãos lidos do CKAN. Cinco cenários reais foram medidos (1 a 6 recursos planejados, 2,6–6,0 s nesta rodada); busca federada real respondeu com 21 decisões STJ e 30 TRF4, ambas `SUCCESS_WITH_RESULTS`. O E2E visual ficou pendente porque Browser Use bloqueou a guia local por sua política de URL. Detalhes e limites em `docs/ADAPTERS.md`.
 - Branch `feat/stj-coverage-expansion` ampliou o STJAdapter para catálogo CKAN e até seis arquivos mensais recentes por consulta, sem persistência. O teste real opt-in passou com decisões da Quarta e Terceira Turmas. A API local retornou 21 decisões, seis arquivos consultados, 9.834.292 bytes e 27,2 s; `/v1/capabilities` respondeu HTTP 200. Consulte `docs/ADAPTERS.md` para limites, amostras e proveniência.

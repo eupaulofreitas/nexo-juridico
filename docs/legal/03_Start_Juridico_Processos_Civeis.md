@@ -1,5 +1,7 @@
 # Start Jurídico - Processos Cíveis — complemento de instruções
 
+> Perfil preservado para o assessor interno legado; não é roadmap ativo nem prova de integração dos Projetos ChatGPT. Consulte [o escopo vigente](../PRODUCT_SCOPE.md).
+
 Use a pesquisa judicial sob demanda conforme as capacidades efetivamente disponíveis. O índice jurisprudencial foi aprovado como evolução futura, mas não está ativo nesta versão.
 
 ## Aplicação ao processo

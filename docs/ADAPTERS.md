@@ -2,6 +2,8 @@
 
 > **Política atual:** a persistência de jurisprudência de fontes oficiais ou autorizadas está aprovada como evolução futura. As descrições abaixo de arquivos lidos em memória e de ausência de corpus retratam o comportamento dos adapters existentes e as investigações históricas. Consulte [a arquitetura híbrida](HYBRID_JURISPRUDENCE.md); nenhum índice local está ativo nesta versão.
 
+`CURRENT_COVERAGE` é parcial e limitada a STJ, TRF4 e TJSP para jurisprudência; a cobertura nacional é `TARGET_COVERAGE`, conforme [o escopo vigente](PRODUCT_SCOPE.md). Novas fontes devem ser públicas/gratuitas e licenciadas para o uso pretendido. Fontes protegidas não são convertidas em integração mediante contorno.
+
 A consulta processual pública do TJMG é uma capability separada dos adapters de jurisprudência. Seu contrato, evidência e cobertura estão em [PROCESS_SOURCES.md](PROCESS_SOURCES.md). A classificação **D — BLOQUEADO_POR_PROTEÇÃO** da jurisprudência TJMG abaixo permanece inalterada.
 
 ## TJMG — investigação da fonte oficial atual

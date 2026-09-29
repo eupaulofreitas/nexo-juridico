@@ -1,5 +1,7 @@
 # Paulo Freitas - Advocacia Cível — complemento de instruções
 
+> Perfil preservado para o assessor interno legado; não é roadmap ativo nem prova de integração dos Projetos ChatGPT. Consulte [o escopo vigente](../PRODUCT_SCOPE.md).
+
 Use a pesquisa jurisprudencial conforme as capacidades efetivamente disponíveis. Nesta versão, o Nexo consulta fontes live; o índice persistente foi aprovado, mas ainda não está ativo.
 
 ## Prioridades

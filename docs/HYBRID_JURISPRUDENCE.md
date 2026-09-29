@@ -2,6 +2,8 @@
 
 Estado: **aprovada como direção; ingestão e índice ainda não implementados**. Decisão do proprietário em 28/09/2026. Este registro substitui a antiga proibição de corpus persistente; não altera o comportamento da versão atual. Não há diretório de ADRs no projeto, por isso a decisão fica neste documento.
 
+O escopo posterior definiu o Nexo como motor headless-first sujeito a `ZERO_EXTRA_COST`; consulte [PRODUCT_SCOPE.md](PRODUCT_SCOPE.md). A IA e a análise jurídica cabem aos Projetos ChatGPT, não a um assessor interno obrigatório.
+
 ## Contexto e decisão
 
 Busca live em portais heterogêneos não fornece, sozinha, cobertura nacional previsível: há fontes com CAPTCHA ou WAF, formatos variáveis, limites de paginação e indisponibilidade momentânea. O Nexo continuará consultando STJ, TRF4 e TJSP pelas integrações já verificadas e poderá combinar:
@@ -9,11 +11,11 @@ Busca live em portais heterogêneos não fornece, sozinha, cobertura nacional pr
 1. **LIVE_OFFICIAL** — consulta efetuada no portal oficial no momento da pesquisa.
 2. **OPEN_DATA_OFFICIAL** — decisão entregue por dataset, API, exportação ou dump oficial; o horário de publicação do recurso não é o horário da consulta.
 3. **NEXO_INDEX_OFFICIAL_ORIGIN** — cópia normalizada/indexada localmente de documento de origem oficial conhecida; nunca rotular como consulta live.
-4. **AUTHORIZED_PROVIDER** — resultado de provedor externo com licença e uso autorizados, identificado como tal, sem presumir que foi verificado no tribunal.
+4. **AUTHORIZED_PROVIDER** — resultado de provedor externo **gratuito** com licença e uso autorizados, identificado como tal, sem presumir que foi verificado no tribunal.
 
-Fluxo pretendido: **Web / REST / futuro MCP → serviço único de pesquisa → fontes live + índice Nexo + provedores autorizados → normalização → reconciliação conservadora → ranking → análise jurídica → resultados com proveniência**. Adapters continuam atrás de interfaces de aplicação. A ingestão é serviço separado da busca e da consulta processual. `SearchOrchestrator` hoje apenas agrega adapters live; nenhuma interface, rota ou job de índice está ativado nesta decisão.
+Fluxo pretendido: **REST / Web / futura integração oficial → serviço único de pesquisa → fontes live + índice Nexo + provedores gratuitos autorizados → normalização → reconciliação conservadora → ranking → resultados com proveniência**. Os Projetos ChatGPT poderão interpretar os resultados quando existir uma superfície de integração validada. Adapters continuam atrás de interfaces de aplicação. A ingestão é serviço separado da busca e da consulta processual. `SearchOrchestrator` hoje apenas agrega adapters live; nenhuma interface, rota ou job de índice está ativado nesta decisão.
 
-Os ganhos esperados são cobertura incremental, resiliência, latência previsível em consultas locais e ranking federado. Os custos são armazenamento, ingestão, atualização, deduplicação, governança de licença/fonte e possível infraestrutura adicional. Dados processuais do Case Workspace e do TJMG Process Query não entram automaticamente no corpus jurisprudencial.
+Os ganhos esperados são cobertura incremental, resiliência, latência previsível em consultas locais e ranking federado. Os encargos operacionais são armazenamento local, ingestão, atualização, deduplicação e governança de licença/fonte; infraestrutura paga não pode ser dependência do núcleo. Dados processuais do Case Workspace e do TJMG Process Query não entram automaticamente no corpus jurisprudencial.
 
 ## Contratos para a próxima slice
 
@@ -45,8 +47,8 @@ Busca local começa lexical sobre ementa, com filtros por tribunal, órgão, rel
 | --- | --- | --- | --- |
 | SQLite FTS5 | Reusa runtime local e facilita protótipo pequeno; FTS5 foi confirmado no Python do workspace. | Concorrência de escrita e escala de corpus/filtros complexos limitadas; exige migração aditiva e manutenção do índice. | Candidato para a primeira slice local, sem compromisso de engine definitiva. |
 | PostgreSQL full-text | Transações, índices relacionais e filtros robustos em serviço maior. | Operação de servidor e migração da persistência inicial. | Reavaliar quando escala ou concorrência justificar. |
-| OpenSearch/Elasticsearch | Busca distribuída, análise textual e facetas em volume. | Infraestrutura, custo e operação maiores. | Não introduzir agora. |
-| Vetor complementar | Recuperação semântica potencial para consultas difíceis. | Embeddings, custo, revisão de qualidade e risco de correspondência jurídica falsa. | Não introduzir sem benchmark jurídico contra lexical. |
+| OpenSearch/Elasticsearch | Busca distribuída, análise textual e facetas em volume. | Infraestrutura e operação maiores; serviço gerenciado pago viola `ZERO_EXTRA_COST`. | Não introduzir agora. |
+| Vetor complementar | Recuperação semântica potencial para consultas difíceis. | Embeddings locais consomem recursos; serviços pagos são incompatíveis com o núcleo. Há revisão de qualidade e risco de correspondência jurídica falsa. | Não introduzir sem benchmark jurídico contra lexical e prova de operação local gratuita. |
 
 O índice e seus arquivos devem ficar fora do Git e separados do SQLite operacional de casos; nenhum dado será copiado da consulta processual por padrão. Aquisição requer fonte, licença, termos, limites, formato e política de atualização documentados por dataset. Respostas externas são dados não confiáveis: validar origem, tamanho e formato, não executar conteúdo. A autorização de persistência não autoriza CAPTCHA/WAF bypass, evasão de rate limit, credenciais novas, scraping bloqueado, exposição pública ou espelhamento indiscriminado de dados pessoais.
 
@@ -56,4 +58,4 @@ Usar **um único recurso JSON mensal dos espelhos da Quarta Turma do STJ**, desc
 
 Na próxima missão: confirmar licença/termos do recurso selecionado; limitar bytes, documentos e uma janela de aquisição; reutilizar validação de URL e normalização do STJ sem modificar a busca live; registrar recurso e hash; persistir versões com migração **aditiva** em banco local separado; indexar apenas ementa via protótipo FTS5; expor consulta local opt-in com proveniência; comparar ID, campos e resultados de uma consulta live STJ; verificar reexecução idempotente e atualização de versão com fixture alterada. Fixtures pequenas e recurso real limitado, sem baixar histórico completo. Ativar `persistent_jurisprudence=true` somente após API, testes e UI representarem corretamente a nova capacidade.
 
-Outras fontes precisam de avaliação individual de licença e contrato. STF e jurisprudência TJMG continuam bloqueados para consulta automatizada direta pelas proteções já registradas em `docs/ADAPTERS.md`; Falcão continua sem contrato de backend validado. A arquitetura híbrida permite outra fonte legítima, mas não presume sua existência. Provedores externos dependem de licença/autorização específica antes de integrar.
+Outras fontes precisam de avaliação individual de gratuidade, licença e contrato. STF e jurisprudência TJMG continuam bloqueados para consulta automatizada direta pelas proteções já registradas em `docs/ADAPTERS.md`; Falcão continua sem contrato de backend validado. A arquitetura híbrida permite outra fonte legítima, mas não presume sua existência. Provedores externos dependem de gratuidade e licença/autorização específica antes de integrar. A primeira slice STJ com recurso oficial limitado, Python/SQLite/FTS5 locais e sem API paga atende `ZERO_EXTRA_COST` no desenho; confirmar termos, disponibilidade e capacidade local antes de executar.

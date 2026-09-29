@@ -1,6 +1,8 @@
 # Arquitetura — Nexo Jurídico
 
-## Primeiro vertical slice
+## Implementação atual
+
+O diagrama abaixo retrata o código existente, inclusive o Assessor Cível legado. Ele não representa o roadmap ativo.
 
 ```text
 React/Vite (frontend/src)
@@ -21,6 +23,12 @@ Domain (backend/nexo/domain.py)
 
 `bootstrap.py` é a composição compartilhada. `mcp.py` contém uma fachada de ferramentas sobre os mesmos serviços; nenhum servidor MCP remoto ou porta MCP existe nesta fase.
 
+## Direção headless-first e custo
+
+O Nexo será o motor de aquisição, pesquisa federada, índice jurisprudencial, proveniência, consulta processual e recuperação de documentos. Serviços de aplicação formam uma fronteira estável compartilhada por REST, Web e eventual integração oficial com Projetos ChatGPT. A UI permanece útil para operação e diagnóstico, sem conter regras de negócio exclusivas. Os Projetos ChatGPT são a camada pretendida de interpretação, estratégia e redação. A disponibilidade de um transporte em determinado plano e a conexão segura com uma instância local ainda precisam de validação; nenhum app/plugin/MCP/conector está prometido ou implementado.
+
+`ZERO_EXTRA_COST` impede que o caminho essencial dependa de OpenAI API, outros modelos pagos, provedores jurídicos pagos ou infraestrutura contratada. `AdvisorService`/`OpenAIProvider` são implementação legada preservada, fora do roadmap obrigatório. O contrato conceitual `search_precedents`, cobertura atual/alvo e restrições estão em [docs/PRODUCT_SCOPE.md](docs/PRODUCT_SCOPE.md).
+
 ## Contratos
 
 - `Case`: id, título, área, cliente e processo opcionais, datas de criação e atualização.
@@ -36,7 +44,7 @@ Domain (backend/nexo/domain.py)
 
 **Estado atual:** SQLite guarda casos e mensagens; o índice jurisprudencial ainda não foi implementado e `/v1/capabilities` informa `persistent_jurisprudence=false`. A busca live limita a concorrência a duas fontes e usa consultas de 2 a 300 caracteres. O STJ consulta o catálogo CKAN oficial; `STJResourceCatalog` valida metadados e `STJResourcePlanner` escolhe arquivos. O adapter lê recursos em memória, com limites de 6 recursos, 8 MB por recurso, 20 MB agregados, 30 resultados e 45 segundos; a resposta informa a cobertura. TRF4 e TJSP pesquisam os formulários públicos do eproc, até 3 páginas e 30 resultados por fonte. Falhas são isoladas. Respostas externas são dados não confiáveis; os adapters validam origem e formato e não contornam verificações.
 
-**Direção aprovada:** a pesquisa jurisprudencial será híbrida: fontes live, dados abertos oficiais, índice local de origem oficial e provedores autorizados. Ingestão, normalização, deduplicação, versionamento e ranking serão serviços de aplicação reutilizados por REST e futuro MCP. O índice será separado da consulta processual e dos dados operacionais de casos. O desenho de contratos, confiança, opções de indexação e primeira slice está em [docs/HYBRID_JURISPRUDENCE.md](docs/HYBRID_JURISPRUDENCE.md). Esta decisão não ativa ingestão ou armazenamento na versão atual.
+**Direção aprovada:** a pesquisa jurisprudencial será híbrida: fontes live, dados abertos oficiais, índice local de origem oficial e provedores gratuitos autorizados. Ingestão, normalização, deduplicação, versionamento e ranking serão serviços de aplicação reutilizados por diferentes transportes. O índice será separado da consulta processual e dos dados operacionais de casos. O desenho de contratos, confiança, opções de indexação e primeira slice está em [docs/HYBRID_JURISPRUDENCE.md](docs/HYBRID_JURISPRUDENCE.md). Esta decisão não ativa ingestão ou armazenamento na versão atual.
 
 ## Segurança e execução
 

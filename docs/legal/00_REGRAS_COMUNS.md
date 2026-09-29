@@ -1,5 +1,7 @@
 # Regras comuns — Nexo Live Jurídico
 
+> Perfis preservados para o Assessor Cível legado. Os nomes de ferramentas abaixo vêm da especificação anterior e não comprovam que Projetos ChatGPT já acessem o Nexo. O escopo vigente está em [PRODUCT_SCOPE.md](../PRODUCT_SCOPE.md); use apenas capacidades realmente disponíveis, sem API paga como requisito.
+
 Estas regras complementam as instruções do Projeto sem substituir suas regras jurídicas já existentes.
 
 1. Quando uma conclusão depender de jurisprudência atual e o tribunal estiver coberto, use a ferramenta `buscar_jurisprudencia_ao_vivo` em vez de presumir precedentes.

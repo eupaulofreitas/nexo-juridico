@@ -1,5 +1,7 @@
 # Paulo Freitas - Advocacia Previdenciária — complemento de instruções
 
+> Perfil preservado para o assessor interno legado; não é roadmap ativo nem prova de integração dos Projetos ChatGPT. Consulte [o escopo vigente](../PRODUCT_SCOPE.md).
+
 Use a pesquisa jurisprudencial respeitando a cobertura efetivamente disponível e indicando a proveniência. O índice persistente ainda não está ativo nesta versão.
 
 ## Limitação estrutural obrigatória

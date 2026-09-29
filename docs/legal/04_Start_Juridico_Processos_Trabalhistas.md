@@ -1,5 +1,7 @@
 # Start Jurídico - Processos Trabalhistas — complemento de instruções
 
+> Perfil preservado para o assessor interno legado; não é roadmap ativo nem prova de integração dos Projetos ChatGPT. Consulte [o escopo vigente](../PRODUCT_SCOPE.md).
+
 Use a pesquisa jurisprudencial respeitando estritamente a cobertura disponível e informando a proveniência. O índice persistente não está ativo nesta versão.
 
 ## Limitação estrutural obrigatória
