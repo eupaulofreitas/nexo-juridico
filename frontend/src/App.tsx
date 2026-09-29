@@ -3,15 +3,49 @@ import { api, type Capabilities, type Case, type Message, type SearchResult, typ
 import { formatProcessCnj } from './processPresentation'
 import { ProcessResults } from './ProcessResults'
 import { CaseOfficialPanel } from './CaseOfficialPanel'
+import { TranscritorPanel } from './TranscritorPanel'
 
-type Page = 'home' | 'cases' | 'advisors' | 'search' | 'processes'
-const nav: { id: Page; label: string; number: string }[] = [
+function MicIcon() {
+  return (
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      style={{ display: 'inline-block', verticalAlign: '-1px', marginRight: '8px', opacity: 0.85 }}
+    >
+      <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+      <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+      <line x1="12" y1="19" x2="12" y2="22" />
+      <line x1="8" y1="22" x2="16" y2="22" />
+    </svg>
+  )
+}
+
+type Page = 'home' | 'cases' | 'advisors' | 'search' | 'processes' | 'transcritor'
+const workspaceNav: { id: Page; label: string; number: string }[] = [
   { id: 'home', label: 'Início', number: '01' },
   { id: 'cases', label: 'Casos', number: '02' },
   { id: 'advisors', label: 'Assessores', number: '03' },
   { id: 'search', label: 'Pesquisa Jurídica', number: '04' },
   { id: 'processes', label: 'Consulta Processual', number: '05' },
 ]
+const toolsNav: { id: Page; label: string; number: string }[] = [
+  { id: 'transcritor', label: 'Transcritor Judicial', number: '06' },
+]
+const allNav = [...workspaceNav, ...toolsNav]
+
+function getInitialPage(): Page {
+  if (typeof window === 'undefined') return 'home'
+  const path = window.location.pathname.replace(/\/$/, '')
+  if (path === '/transcritor') return 'transcritor'
+  return 'home'
+}
 const blank = { title: '', practice_area: 'Cível', client_name: '', process_number: '' }
 const sourceSets: Record<string, string[]> = {
   ALL: ['STJ', 'TRF4'], STJ_TJSP: ['STJ', 'TJSP'], TRF4_TJSP: ['TRF4', 'TJSP'],
@@ -40,7 +74,26 @@ function statusLabel(status: string) {
 }
 
 export default function App() {
-  const [page, setPage] = useState<Page>('home')
+  const [page, setPage] = useState<Page>(getInitialPage)
+
+  function navigate(targetPage: Page) {
+    setPage(targetPage)
+    if (typeof window !== 'undefined') {
+      const nextPath = targetPage === 'transcritor' ? '/transcritor' : '/'
+      if (window.location.pathname !== nextPath) {
+        window.history.pushState({ page: targetPage }, '', nextPath)
+      }
+    }
+  }
+
+  useEffect(() => {
+    const onPopState = () => {
+      const path = window.location.pathname.replace(/\/$/, '')
+      setPage(path === '/transcritor' ? 'transcritor' : 'home')
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
   const [cases, setCases] = useState<Case[]>([])
   const [selected, setSelected] = useState<Case | null>(null)
   const [capabilities, setCapabilities] = useState<Capabilities | null>(null)
@@ -105,7 +158,7 @@ export default function App() {
     setForm({ title: item.title, practice_area: item.practice_area,
       client_name: item.client_name || '', process_number: item.process_number || '' })
     setEditing(false)
-    setPage('cases')
+    navigate('cases')
   }
 
   async function saveCase(event: FormEvent) {
@@ -179,21 +232,24 @@ export default function App() {
 
   return <div className="app-shell">
     <aside className="sidebar">
-      <button className="brand" onClick={() => setPage('home')} aria-label="Nexo Jurídico, início">
+      <button className="brand" onClick={() => navigate('home')} aria-label="Nexo Jurídico, início">
         <span className="brand-mark">N<span>·</span></span>
         <span><strong>NEXO</strong><small>JURÍDICO</small></span>
       </button>
       <div className="nav-heading">ESPAÇO DE TRABALHO</div>
       <nav aria-label="Navegação principal">
-        {nav.map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'active' : ''}`}
-          onClick={() => setPage(item.id)}><span>{item.label}</span><small>{item.number}</small></button>)}
+        {workspaceNav.map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'active' : ''}`}
+          onClick={() => navigate(item.id)}><span>{item.label}</span><small>{item.number}</small></button>)}
+        <div className="nav-heading nav-heading-tools">FERRAMENTAS</div>
+        {toolsNav.map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'active' : ''}`}
+          onClick={() => navigate(item.id)}><span><MicIcon />{item.label}</span><small>{item.number}</small></button>)}
       </nav>
       <div className="sidebar-bottom"><span className={`status-dot ${backend}`} />
         <span>Servidor {backend === 'online' ? 'conectado' : 'desconectado'}</span></div>
     </aside>
 
     <main className="content">
-      <header className="topbar"><span>WORKSPACE PESSOAL <span className="topbar-slash">/</span> {nav.find(x => x.id === page)?.label.toUpperCase()}</span>
+      <header className="topbar"><span>WORKSPACE PESSOAL <span className="topbar-slash">/</span> {allNav.find(x => x.id === page)?.label.toUpperCase()}</span>
         <span className="topbar-right">AMBIENTE LOCAL <span className="topbar-square" /></span></header>
       {error && <div className="alert" role="alert">{error}<button onClick={() => setError('')} aria-label="Fechar aviso">×</button></div>}
 
@@ -208,9 +264,9 @@ export default function App() {
         </div>
         <div className="section-heading"><h2>Acesso rápido</h2><span>01 / 03</span></div>
         <div className="quick-grid">
-          <button className="quick-card" onClick={() => setPage('advisors')}><span className="quick-number">01 — ASSESSORIA</span><strong>Assessor Cível</strong><p>Converse sobre um caso com orientações jurídicas configuradas.</p><span className="arrow">↗</span></button>
-          <button className="quick-card" onClick={() => setPage('search')}><span className="quick-number">02 — INVESTIGAÇÃO</span><strong>Pesquisa Jurídica</strong><p>Consulte fontes oficiais e acompanhe o estado de cada busca.</p><span className="arrow">↗</span></button>
-          <button className="quick-card" onClick={() => setPage('processes')}><span className="quick-number">03 — PROCESSOS</span><strong>Consulta Processual</strong><p>Consulte dados públicos de um processo do TJMG por número CNJ.</p><span className="arrow">↗</span></button>
+          <button className="quick-card" onClick={() => navigate('advisors')}><span className="quick-number">01 — ASSESSORIA</span><strong>Assessor Cível</strong><p>Converse sobre um caso com orientações jurídicas configuradas.</p><span className="arrow">↗</span></button>
+          <button className="quick-card" onClick={() => navigate('search')}><span className="quick-number">02 — INVESTIGAÇÃO</span><strong>Pesquisa Jurídica</strong><p>Consulte fontes oficiais e acompanhe o estado de cada busca.</p><span className="arrow">↗</span></button>
+          <button className="quick-card" onClick={() => navigate('processes')}><span className="quick-number">03 — PROCESSOS</span><strong>Consulta Processual</strong><p>Consulte dados públicos de um processo do TJMG por número CNJ.</p><span className="arrow">↗</span></button>
         </div>
       </section>}
 
@@ -235,7 +291,7 @@ export default function App() {
             <dl><div><dt>Área</dt><dd>{selected.practice_area}</dd></div><div><dt>Cliente</dt><dd>{selected.client_name || 'Não informado'}</dd></div>
               <div><dt>Processo</dt><dd>{selected.process_number ? formatProcessCnj(selected.process_number) : 'Não informado'}</dd></div><div><dt>Criado em</dt><dd>{date(selected.created_at)}</dd></div></dl>
             <div className="detail-actions"><button className="secondary" onClick={() => { setEditing(true); setShowForm(true) }}>Editar dados</button>
-              <button className="secondary" onClick={() => setPage('advisors')}>Abrir assessor →</button></div></> : <div className="empty">Selecione um caso para ver os detalhes.</div>}</div>
+              <button className="secondary" onClick={() => navigate('advisors')}>Abrir assessor →</button></div></> : <div className="empty">Selecione um caso para ver os detalhes.</div>}</div>
         </div>
         {selected && <CaseOfficialPanel item={selected} online={backend === 'online'} busy={officialBusy}
           error={officialError?.caseId === selected.id ? officialError.message : ''}
@@ -305,6 +361,8 @@ export default function App() {
             </div> : <>{item.official_url && item.official_url !== item.full_text_url && <a href={item.official_url} target="_blank" rel="noreferrer">Ver fonte oficial ↗</a>}{item.full_text_url && <a href={item.full_text_url} target="_blank" rel="noreferrer">Abrir inteiro teor oficial ↗</a>}{!item.official_url && item.process_url && <a href={item.process_url} target="_blank" rel="noreferrer">Ver fonte oficial ↗</a>}{item.official_url && item.process_url && <a href={item.process_url} target="_blank" rel="noreferrer">Consultar processo ↗</a>}</>}</article>)}
           <div className="analysis-note">ANÁLISE POR IA · Não realizada nesta pesquisa.</div></div>}
       </section>}
+
+      {page === 'transcritor' && <TranscritorPanel />}
       <footer>© NEXO JURÍDICO <span>USO LOCAL · PESQUISA SOB DEMANDA</span></footer>
     </main>
   </div>

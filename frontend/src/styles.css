@@ -15,7 +15,8 @@ a:hover { text-decoration: underline; }
 .brand-mark span { color: #b59b69; }
 .brand strong { display: block; letter-spacing: .21em; font-size: 15px; }
 .brand small { display: block; letter-spacing: .27em; font-size: 9px; color: #b6c7c3; margin-top: 2px; }
-.nav-heading { color: #829a99; font-size: 10px; letter-spacing: .18em; margin: 67px 12px 17px; }
+.nav-heading { color: #829a99; font-size: 10px; letter-spacing: .18em; margin: 38px 12px 14px; }
+.nav-heading-tools { margin: 28px 12px 12px; }
 nav { display: grid; gap: 6px; }
 .nav-item { border: 0; background: transparent; color: #b7c5c4; padding: 13px 14px; display: flex; align-items: center; justify-content: space-between; text-align: left; border-left: 2px solid transparent; font-size: 13px; }
 .nav-item small { font-size: 10px; color: #819693; }
@@ -133,3 +134,27 @@ dt { color: #83928b; } dd { margin: 0; text-align: right; }
 footer { margin-top: auto; border-top: 1px solid #e1e5e0; padding: 22px clamp(26px, 5vw, 80px); display: flex; justify-content: space-between; color: #a0aaa4; font-size: 10px; letter-spacing: .12em; }
 @media (max-width: 900px) { .sidebar { width: 200px; } .metrics { grid-template-columns: 1fr; } .metric + .metric { border-left: 0; border-top: 1px solid #e5e8e3; } .metric { min-height: 110px; } .case-layout, .advisor-layout { grid-template-columns: 1fr; } }
 @media (max-width: 650px) { .app-shell { display: block; } .sidebar { width: 100%; height: auto; position: static; padding: 17px; } .brand { margin-bottom: 17px; } .nav-heading, .sidebar-bottom { display: none; } nav { display: flex; overflow-x: auto; } .nav-item { white-space: nowrap; padding: 9px; } .nav-item small { display: none; } .topbar { height: 48px; } .topbar-right { display: none; } .page { padding-top: 36px; } .quick-grid, .form-grid { grid-template-columns: 1fr; } .heading-row { align-items: flex-start; } .search-input-row { display: block; } .search-input-row button { margin-top: 10px; width: 100%; } footer span { display: none; } }
+
+
+/* Transcritor Judicial Tool Page */
+.tool-hero-panel { display: flex; justify-content: space-between; align-items: center; gap: 32px; margin-bottom: 38px; }
+.tool-hero-content { flex: 1; min-width: 0; }
+.tool-hero-content h2 { font-family: 'Libre Baskerville', Georgia, serif; font-weight: 400; font-size: 24px; margin: 12px 0 10px; }
+.tool-hero-desc { color: #667673; font-size: 13px; line-height: 1.7; max-width: 580px; margin: 0 0 18px; }
+.tool-privacy-inline { display: flex; align-items: center; gap: 10px; font-size: 12px; color: #556b66; }
+.tool-privacy-text { color: #667673; font-size: 12px; }
+.tool-hero-cta { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex-shrink: 0; }
+.tool-cta-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; padding: 14px 22px; font-size: 13px; font-weight: 700; }
+.tool-cta-button:hover { text-decoration: none; background: #153f3b; }
+.tool-arrow { font-size: 14px; }
+.tool-cta-note { color: #8a9792; font-size: 11px; }
+.capabilities-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.capabilities-grid .quick-card { min-height: 170px; }
+.capabilities-grid .quick-card strong { margin: 20px 0 8px; font-size: 18px; }
+
+@media (max-width: 900px) {
+  .tool-hero-panel { flex-direction: column; align-items: flex-start; gap: 20px; }
+  .tool-hero-cta { align-items: flex-start; width: 100%; }
+  .tool-cta-button { width: 100%; justify-content: center; }
+  .capabilities-grid { grid-template-columns: 1fr; }
+}

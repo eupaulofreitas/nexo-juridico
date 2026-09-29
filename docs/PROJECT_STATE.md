@@ -2,6 +2,43 @@
 
 Data inicial: 2026-09-27
 
+## Integração Transcritor Judicial — Módulo de Ferramentas Externas
+
+Em 28/09/2026, foi integrada ao Nexo Jurídico a ferramenta externa **Transcritor Judicial** como módulo independente no workspace:
+
+- **Arquitetura de Navegação:**
+  - Mantida integralmente a seção existente `ESPAÇO DE TRABALHO` (01 Início, 02 Casos, 03 Assessores, 04 Pesquisa Jurídica, 05 Consulta Processual).
+  - Criada a nova seção visual `FERRAMENTAS` no menu lateral com o item `06 Transcritor Judicial`, acompanhado de ícone técnico de gravação/microfone.
+  - Sincronização de rota interna `/transcritor` via State e History API (`pushState` e `popstate`), abrindo o módulo diretamente por URL ou pelo clique no menu.
+  - Tratamento visual idêntico entre os itens de navegação (estados hover, active com border-left dourado `#bc9f6c`, fundo `#22373b` e numeração `small`).
+
+- **Página do Módulo (`/transcritor`):**
+  - Implementada em `frontend/src/TranscritorPanel.tsx` respeitando 100% o design system do Nexo (paleta Petróleo/Teal/Ouro, tipografia Libre Baskerville + DM Sans, cards brancos e superfícies sóbrias).
+  - Eyebrow canônico `06 — FERRAMENTAS`, título `Transcritor Judicial.` e subtítulo institucional.
+  - Três capacidades objetivas apresentadas em grid de cards:
+    1. `01 — TRANSCRIÇÃO`: Transcrição de áudio e vídeo com identificação e organização dos falantes.
+    2. `02 — ANÁLISE VISUAL`: Descrição visual da gravação para registrar compartilhamentos de tela, documentos exibidos e mudanças relevantes de cena.
+    3. `03 — RELATÓRIOS`: Geração de relatórios estruturados em DOCX e PDF para conferência e uso profissional.
+  - Informação de privacidade: `Ambiente privado e isolado por usuário.` com badge `ISOLAMENTO`.
+  - Botão de ação principal `Abrir Transcritor Judicial ↗` direcionando para a URL oficial homologada: `https://transcritor-adv-paulo.web.app` em nova aba (`target="_blank"`, `rel="noopener noreferrer"`), acompanhado da indicação discreta `Abre em uma nova aba.`.
+
+- **Decisões Arquiteturais e Isolamento:**
+  - **Independência Total:** Nenhum código do Transcritor foi incorporado ao Nexo;
+  - **Zero iframe:** Aplicação aberta estritamente em aba externa;
+  - **Zero SSO / Autenticação Isolada:** Nenhum token, cookie, UID, e-mail ou parâmetro de autenticação é transmitido via URL ou query string;
+  - **Preservação de Infraestrutura:** Nenhuma alteração na infraestrutura do Transcritor ou do Nexo.
+
+- **Validação:**
+  - `npm run typecheck`: 0 erros.
+  - `npm run test:presentation`: 11 testes aprovados (incluindo 4 novos testes unitários em `frontend/tests/transcritorTool.test.mjs`).
+  - `npm run build`: Build do Vite concluído com sucesso sem warnings.
+  - `pytest tests`: 78 testes aprovados, 7 opt-in ignorados.
+  - `ruff check .`: All checks passed.
+  - Validação visual automatizada no navegador: screenshots capturados em `docs/nexo_transcritor.png` e `docs/nexo_home.png` comprovando aderência milimétrica ao design system, estado active e ausência de regressões.
+
+- **Plano de Rollback:**
+  Reverter os arquivos `frontend/src/App.tsx`, `frontend/src/styles.css`, e remover `frontend/src/TranscritorPanel.tsx` e `frontend/tests/transcritorTool.test.mjs` via git checkout.
+
 ## Case Workspace — atualização processual TJMG sob demanda
 
 Na branch `feat/case-workspace-process-refresh`, o caso ganhou **Dados oficiais** e a ação manual **Atualizar dados oficiais**. `POST /v1/cases/{case_id}/refresh-process-data` lê o número salvo, valida o CNJ, roteia apenas `8.13` para o `ProcessQueryService` existente e reutiliza o `TJMGUnifiedProcessAdapter`. CNJ inválido, caso sem número ou tribunal sem fonte disponível não consulta TJMG. A tela mostra os registros SIAP/PJe separadamente, movimentos, fonte, instante da consulta, links oficiais e cobertura parcial. O resultado não é gravado; não há polling, snapshot nem migration. A Consulta Processual avulsa continua disponível.
