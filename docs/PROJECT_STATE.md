@@ -2,6 +2,88 @@
 
 Data inicial: 2026-09-27
 
+## Refatoração Cromática Institucional Completa — Nexo Jurídico
+
+Em 28/09/2026, foi concluída a migração da identidade visual de todo o Nexo Jurídico para o novo Design System Canônico Institucional, harmonizando todas as telas da aplicação e o módulo `/transcritor`.
+
+### 1. Paleta Canônica Centralizada em Tokens
+A identidade visual foi centralizada em variáveis semânticas em `:root` (`frontend/src/styles.css`), adotando o fluxo estrito `componente -> token semântico -> valor cromático`:
+- **Identidade Institucional**:
+  - `--color-primary: #1B514D` (verde-petróleo profundo)
+  - `--color-primary-hover: #153F3B`
+  - `--color-primary-light: #EFF5F3`
+  - `--color-accent: #2D7069`
+  - `--color-gold: #B59B69` (ouro institucional)
+- **Superfícies e Backgrounds**:
+  - `--color-bg: #F5F5F1` (fundo geral quente e sóbrio)
+  - `--color-surface: #FFFFFF` (cards e painéis)
+  - `--color-surface-elevated: #FAFBF9`
+- **Bordas e Divisores**:
+  - `--color-border: #DCE2DB`
+  - `--color-border-divider: #EDF0EC`
+- **Tipografia**:
+  - `--color-text: #1A292C` (texto de alto contraste)
+  - `--color-text-muted: #667673` (texto secundário)
+  - `--color-text-inverse: #FFFFFF`
+- **Semântica e Alertas**:
+  - `--color-success: #3C7350`
+  - `--color-warning: #8B7248`
+  - `--color-warning-light: #FAF7ED`
+  - `--color-danger: #875442`
+  - `--color-danger-light: #FFF6F2`
+  - `--color-focus: #1B514D`
+- **Sidebar Institucional**:
+  - `--color-sidebar-bg: #14252B` (harmonizada em verde-petróleo escuro)
+  - `--color-sidebar-surface: #1E373B`
+  - `--color-sidebar-hover: #1E373B`
+  - `--color-sidebar-active: #223F3E`
+  - `--color-sidebar-border: #2C4648`
+  - `--color-sidebar-text: #E7EEEB`
+  - `--color-sidebar-text-muted: #8EAAA5`
+  - `--color-sidebar-accent: #B59B69`
+
+### 2. Páginas e Componentes Migrados
+1. **01 Início (`/`)**: métricas, títulos em Libre Baskerville, cards de acesso rápido e cabeçalho editorial.
+2. **02 Casos (`/casos`)**: layout mestre-detalhe, badges, botões de ação e painel de criação (+ Novo caso).
+3. **03 Assessores (`/assessores`)**: lista de assistentes com estados de seleção, callouts informativos e badges semânticos.
+4. **04 Pesquisa Jurídica (`/pesquisa`)**: filtros STJ/TRF4/TJSP, checkboxes e cards de resultados.
+5. **05 Consulta Processual (`/processos`)**: formulário de busca CNJ TJMG, inputs e cards de movimentações.
+6. **06 Transcritor Judicial (`/transcritor`)**: hero panel, especificações de capacidades, botões de ação externa e notas de isolamento privativo.
+
+### 3. Eliminação de Resíduos Legados e Auditoria
+- Todos os resíduos de tons tecnológicos de roxo, índigo, azul neon e cinzas frios foram eliminados dos estilos ativos.
+- Auditoria de Computed Styles via Playwright confirmou zero ocorrências de cores legadas (`matches found: 0`).
+- Total eliminação de texto claro sobre fundo claro (contraste aprovado).
+- Ausência de overflow horizontal em viewports móveis (390x844), intermediárias e notebook (1024x768).
+
+### 4. Preservação Funcional Estrita
+- A integração funcional do Transcritor Judicial (commit `de40be7`), seção FERRAMENTAS, item 06, rota `/transcritor`, URL externa (`https://transcritor-adv-paulo.web.app`) e segurança (`noopener noreferrer`) foram integralmente preservadas.
+- Nenhuma alteração de regras de negócio, APIs, backend ou autenticação.
+
+### 5. Evidências Visuais e Screenshots
+Screenshots gerados em `docs/screenshots/`:
+- `01_inicio.png`: Visão geral do workspace e cartões de acesso.
+- `02_casos.png`: Painel de casos e detalhes.
+- `03_casos_novo_form.png`: Formulário de criação de caso em modal/painel.
+- `04_assessores.png`: Painel do assessor cível e avisos de status.
+- `05_pesquisa_juridica.png`: Pesquisa multi-tribunal e filtros por órgão.
+- `06_consulta_processual.png`: Consulta CNJ TJMG unificada.
+- `07_transcritor_judicial.png`: Módulo institucional do Transcritor Judicial.
+- `08_sidebar_active.png`: Estado active da sidebar com acento ouro e fundo petróleo.
+- `09_responsive_mobile.png`: Validação responsiva em 390x844 sem overflow.
+- `10_responsive_notebook.png`: Validação em notebook 1024x768.
+
+### 6. Validação Técnica
+- `npm run typecheck`: Aprovado (0 erros)
+- `npm run test:presentation`: 11 testes aprovados
+- `npm run build`: Build de produção Vite concluído com sucesso
+- `ruff check .`: 0 erros
+- `pytest tests -q`: 78 testes aprovados, 7 skipped
+
+### 7. Política de Deploy
+- Nenhum deploy realizado nesta fase. Aplicação pronta para homologação visual do usuário.
+
+
 ## Integração Transcritor Judicial — Módulo de Ferramentas Externas
 
 Em 28/09/2026, foi integrada ao Nexo Jurídico a ferramenta externa **Transcritor Judicial** como módulo independente no workspace:
